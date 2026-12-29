@@ -182,14 +182,250 @@
     let currentMonth = 11; // 0-indexed (11 = 12월)
 
     // Supabase 연동 설정 (본인의 URL과 ANON KEY 입력 시 실시간 DB 동기화 가능)
-    const SUPABASE_URL = ""; 
-    const SUPABASE_KEY = "";
+    const SUPABASE_URL = "https://aspec-rose.vercel.app/"; 
+    const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl1a2Nlc3NyYWR5dWxqbnN2cXlzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgzOTY4ODcsImV4cCI6MjExMzk3Mjg4N30.O4txx6Gi_sxFRBhlJTlAYUdbZUZXin3Vb-1wDQvpGd8";
     const supabaseClient = (SUPABASE_URL && SUPABASE_KEY) ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
 
     // 기본 샘플 데이터 (로컬 스토리지 저장 및 불러오기 지원)
     const defaultData = [
-      { id: 1, category: "OSC", sub: "에이스펙 (M32~M48)", item: "3층 분할모듈 #1~3", s1: "2026-12-16", s2: "2026-12-17", s3: "2026-12-18", s4: "2026-12-19", s5: "2026-12-20", s6: "2026-12-21", s7: "2026-12-22", status: "출하완료" },
-      { id: 2, category: "OSC", sub: "에이스펙 (M32~M48)", item: "3층 분할모듈 #4~6", s1: "2026-12-22", s2: "2026-12-23", s3: "2026-12-24", s4: "2026-12-25", s5: "2026-12-26", s6: "2026-12-27", s7: "2026-12-28", status: "조립검사중" },
-      { id: 3, category: "PCW", sub: "PCW 1공구", item: "특수형강 메인프레임", s1: "2026-12-23", s2: "2026-12-24", s3: "2026-12-25", s4: "2026-12-26", s5: "2026-12-27", s6: "2026-12-28", s7: "2026-12-29", status: "진행중" },
-      { id: 4, category: "복합동", sub: "복합동 A구역", item: "대형 트러스 모듈", s1: "2026-12-24", s2: "2026-12-25", s3: "2026-12-26", s4: "2026-12-27", s5: "2026-12-28", s6: "2026-12-29", s7: "2026-12-30", status: "도장중" },
-      { id: 5, category: "SK울산", sub: "SK울산 파이프랙", item: "PR-01 유닛", s1: "2026-12-25", s2: "2026-12-26", s3: "2026-12-27", s4: "2026-12-28", s5: "2026-12-29", s6: "2026-12-30", s7: "2026-12-31", status: "제작중" },
+     { id: 6, category: "KC배관제작", sub: "KC 배관 스풀", item: "고압배관 라인 #1", s1: "2026-12-20", s2: "2026-12-21", s3: "2026-12-22", s4: "2026-12-23", s5: "2026-12-24", s6: "2026-12-25", s7: "2026-12-26", status: "출하완료" }
+];
+let scheduleData = JSON.parse(localStorage.getItem("process_schedule_v1")) || defaultData;
+function saveData() {
+localStorage.setItem("process_schedule_v1", JSON.stringify(scheduleData));
+renderAll();
+}
+// ==========================================
+// 2. 관리자 비밀번호 쿠키 인증 (당일 1회 유지)
+// ==========================================
+function setDailyCookie(name, value) {
+const now = new Date();
+const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59);
+document.cookie = ${name}=${value}; expires=${midnight.toUTCString()}; path=/;
+}
+function getCookie(name) {
+const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
+return match ? match[2] : null;
+}
+function isAdmin() {
+return getCookie("admin_auth") === "true";
+}
+function handleAdminAuth() {
+if (isAdmin()) {
+alert("오늘 자정까지 이미 관리자 권한이 유지되고 있습니다.");
+return;
+}
+const pw = prompt("자료 수정을 위한 관리자 비밀번호를 입력하세요 (기본값: 1234):");
+if (pw === ADMIN_PASSWORD) {
+setDailyCookie("admin_auth", "true");
+updateAuthUI();
+alert("인증되었습니다. 오늘 하루 동안 비밀번호 재입력 없이 수정 가능합니다.");
+} else if (pw !== null) {
+alert("비밀번호가 일치하지 않습니다.");
+}
+}
+function checkAdminPermission() {
+if (isAdmin()) return true;
+const pw = prompt("수정 권한이 필요합니다. 관리자 비밀번호를 입력하세요 (기본값: 1234):");
+if (pw === ADMIN_PASSWORD) {
+setDailyCookie("admin_auth", "true");
+updateAuthUI();
+return true;
+}
+alert("비밀번호가 올바르지 않아 수정할 수 없습니다.");
+return false;
+}
+function updateAuthUI() {
+const badge = document.getElementById("auth-badge");
+const btn = document.getElementById("btn-auth");
+if (isAdmin()) {
+badge.textContent = "🔓 관리자 모드 (당일 유지)";
+badge.className = "text-xs px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold";
+btn.textContent = "✅ 인증 완료";
+}
+}
+// ==========================================
+// 3. 날짜 계산 로직 (출하일 기준 1일 간격 7단계 역산)
+// ==========================================
+function addDays(dateStr, days) {
+const d = new Date(dateStr);
+if (isNaN(d)) return dateStr;
+d.setDate(d.getDate() + days);
+return d.toISOString().split("T")[0];
+}
+function calculateBackwardStages(shipDate) {
+return {
+s1: addDays(shipDate, -6), // 제작
+s2: addDays(shipDate, -5), // 제작검사
+s3: addDays(shipDate, -4), // 도장
+s4: addDays(shipDate, -3), // 도장검사
+s5: addDays(shipDate, -2), // 조립
+s6: addDays(shipDate, -1), // 조립검사
+s7: shipDate               // 출하
+};
+}
+// ==========================================
+// 4. UI 렌더링 함수
+// ==========================================
+function renderCategoryTree() {
+const container = document.getElementById("category-tree");
+container.innerHTML = CATEGORIES.map(cat => {
+const count = cat === "전체" ? scheduleData.length : scheduleData.filter(d => d.category === cat).length;
+const active = selectedCategory === cat;
+return <div onclick="selectCategory('${cat}')"  class="cursor-pointer p-3 rounded-lg border transition flex items-center justify-between ${active ? 'bg-blue-600 text-white border-blue-600 shadow-sm' : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'}"> <span class="font-bold text-xs">${cat}</span> <span class="text-[11px] px-2 py-0.5 rounded-full ${active ? 'bg-blue-500 text-white' : 'bg-white text-slate-600 border'}">${count}건</span> </div>;
+}).join("");
+}
+function selectCategory(cat) {
+selectedCategory = cat;
+document.getElementById("current-cat-label").textContent = (${cat});
+renderAll();
+}
+function renderTable() {
+const tbody = document.getElementById("schedule-tbody");
+const filtered = selectedCategory === "전체"
+? scheduleData
+: scheduleData.filter(d => d.category === selectedCategory);
+if (filtered.length === 0) {
+tbody.innerHTML = <tr><td colspan="12" class="text-center py-6 text-slate-400">등록된 공정 데이터가 없습니다.</td></tr>;
+return;
+}
+tbody.innerHTML = filtered.map(row => `
+${row.category}
+${row.sub}${row.item}${row.s1}${row.s2}${row.s3}${row.s4}${row.s5}${row.s6}${row.s7}`).join("");
+}
+// 엑셀형 인라인 셀 편집
+function editCell(td, id, field, type) {
+if (td.querySelector("input")) return;
+if (!checkAdminPermission()) return;
+const row = scheduleData.find(r => r.id === id);
+const oldVal = row[field];
+const input = document.createElement("input");
+input.type = type;
+input.value = oldVal;
+td.innerHTML = "";
+td.appendChild(input);
+input.focus();
+const commit = () => {
+const newVal = input.value.trim() || oldVal;
+row[field] = newVal;
+// 출하일(s7)을 변경한 경우 이전 6단계 자동 역산 여부 확인
+if (field === "s7" && newVal !== oldVal) {
+if (confirm("출하일이 변경되었습니다. 이전 6단계(제작~조립검사) 일정을 1일 간격으로 자동 역산할까요?")) {
+Object.assign(row, calculateBackwardStages(newVal));
+}
+}
+saveData();
+};
+input.addEventListener("blur", commit);
+input.addEventListener("keydown", e => {
+if (e.key === "Enter") commit();
+if (e.key === "Escape") renderTable();
+});
+}
+// ==========================================
+// 5. 달력 뷰 렌더링
+// ==========================================
+function renderCalendar() {
+const grid = document.getElementById("calendar-grid");
+const label = document.getElementById("calendar-month-label");
+label.textContent = ${currentYear}년 ${currentMonth + 1}월;
+const firstDay = new Date(currentYear, currentMonth, 1).getDay();
+const lastDate = new Date(currentYear, currentMonth + 1, 0).getDate();
+const filtered = selectedCategory === "전체"
+? scheduleData
+: scheduleData.filter(d => d.category === selectedCategory);
+let html = "";
+for (let i = 0; i < firstDay; i++) {
+html += <div class="bg-slate-50 min-h-[85px] p-1.5"></div>;
+}
+for (let day = 1; day <= lastDate; day++) {
+const dateStr = ${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')};
+const events = [];
+filtered.forEach(item => {
+if (item.s1 === dateStr) events.push({ tag: "제작", text: item.item, color: "bg-blue-100 text-blue-800" });
+if (item.s3 === dateStr) events.push({ tag: "도장", text: item.item, color: "bg-amber-100 text-amber-800" });
+if (item.s5 === dateStr) events.push({ tag: "조립", text: item.item, color: "bg-purple-100 text-purple-800" });
+if (item.s7 === dateStr) events.push({ tag: "출하", text: item.item, color: "bg-emerald-100 text-emerald-800 font-bold" });
+});
+html += <div class="bg-white min-h-[85px] p-1.5 flex flex-col gap-1"> <span class="font-semibold text-[11px] text-slate-600">${day}</span> <div class="space-y-0.5 overflow-y-auto max-h-[65px]"> ${events.map(ev =>
+
+[${ev.tag}] ${ev.text}
+
+).join("")} </div> </div> ;
+}
+grid.innerHTML = html;
+}
+function changeMonth(delta) {
+currentMonth += delta;
+if (currentMonth < 0) { currentMonth = 11; currentYear--; }
+if (currentMonth > 11) { currentMonth = 0; currentYear++; }
+renderCalendar();
+}
+// ==========================================
+// 6. 항목 추가 / 삭제 / 엑셀 내보내기
+// ==========================================
+function openAddModal() {
+if (!checkAdminPermission()) return;
+document.getElementById("new-ship-date").value = new Date().toISOString().split("T")[0];
+document.getElementById("add-modal").classList.remove("hidden");
+document.getElementById("add-modal").classList.add("flex");
+}
+function closeAddModal() {
+document.getElementById("add-modal").classList.add("hidden");
+document.getElementById("add-modal").classList.remove("flex");
+}
+function addNewRow() {
+const category = document.getElementById("new-cat").value;
+const sub = document.getElementById("new-sub").value.trim();
+const item = document.getElementById("new-item").value.trim();
+const shipDate = document.getElementById("new-ship-date").value;
+if (!sub || !item || !shipDate) {
+alert("모든 항목을 입력해 주세요.");
+return;
+}
+const stages = calculateBackwardStages(shipDate);
+scheduleData.push({
+id: Date.now(),
+category,
+sub,
+item,
+...stages,
+status: "예정"
+});
+closeAddModal();
+saveData();
+}
+function deleteRow(id) {
+if (!checkAdminPermission()) return;
+if (confirm("해당 공정 항목을 삭제하시겠습니까?")) {
+scheduleData = scheduleData.filter(d => d.id !== id);
+saveData();
+}
+}
+function exportToExcel() {
+const exportRows = scheduleData.map(r => ({
+"대분류": r.category,
+"중분류": r.sub,
+"세부항목": r.item,
+"1.제작": r.s1,
+"2.제작검사": r.s2,
+"3.도장": r.s3,
+"4.도장검사": r.s4,
+"5.조립": r.s5,
+"6.조립검사": r.s6,
+"7.출하": r.s7,
+"진행상태": r.status
+}));
+const ws = XLSX.utils.json_to_sheet(exportRows);
+const wb = XLSX.utils.book_new();
+XLSX.utils.book_append_sheet(wb, ws, "통합공정일정표");
+XLSX.writeFile(wb, 통합공정_일정표_${new Date().toISOString().slice(0,10)}.xlsx);
+}
+function renderAll() {
+renderCategoryTree();
+renderTable();
+renderCalendar();
+}
+// 초기 실행
+updateAuthUI();
+renderAll();
