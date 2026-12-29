@@ -4,205 +4,397 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>통합 공정 일정 관리 시스템</title>
-  <!-- Tailwind CSS -->
-  <script src="https://tailwindcss.com"></script>
-  <!-- SheetJS (Excel 내보내기) -->
-  <script src="https://sheetjs.com"></script>
-  <!-- Supabase JS (실시간 DB 연동용) -->
-  <script src="https://jsdelivr.net"></script>
   <style>
-    @import url('https://jsdelivr.net');
-    body { font-family: 'Pretendard', sans-serif; background-color: #f8fafc; color: #1e293b; }
-    
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", sans-serif;
+      background-color: #f8fafc;
+      color: #1e293b;
+      padding: 20px;
+      line-height: 1.4;
+    }
+    .container { max-width: 1600px; margin: 0 auto; }
+    .card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 16px 20px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+      margin-bottom: 18px;
+    }
+    .header-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .title {
+      font-size: 20px;
+      font-weight: 700;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .subtitle { font-size: 12px; color: #64748b; margin-top: 4px; }
+    .badge {
+      font-size: 11px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    .badge-view { background: #e2e8f0; color: #475569; }
+    .badge-admin { background: #dcfce7; color: #166534; }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    .btn:hover { opacity: 0.88; }
+    .btn-dark { background: #1e293b; color: #fff; }
+    .btn-blue { background: #2563eb; color: #fff; }
+    .btn-amber { background: #d97706; color: #fff; }
+    .btn-green { background: #059669; color: #fff; }
+    .btn-indigo { background: #4f46e5; color: #fff; }
+    .btn-outline { background: #fff; color: #334155; border: 1px solid #cbd5e1; }
+    .btn-del {
+      background: #fee2e2;
+      color: #b91c1c;
+      border: 1px solid #fecaca;
+      padding: 2px 7px;
+      font-size: 11px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .section-title { font-size: 14px; font-weight: 700; color: #334155; }
+    .search-input {
+      font-size: 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 6px 10px;
+      width: 240px;
+      outline: none;
+    }
+    .search-input:focus { border-color: #2563eb; }
+    .cat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+    }
+    .cat-box {
+      cursor: pointer;
+      padding: 12px 14px;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      color: #334155;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 700;
+      transition: all 0.15s;
+    }
+    .cat-box:hover { background: #f1f5f9; }
+    .cat-box.active {
+      background: #2563eb;
+      color: #ffffff;
+      border-color: #2563eb;
+    }
+    .cat-count {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #ffffff;
+      color: #475569;
+      border: 1px solid #e2e8f0;
+    }
+    .cat-box.active .cat-count {
+      background: #1d4ed8;
+      color: #ffffff;
+      border-color: #3b82f6;
+    }
+    .table-wrap { overflow-x: auto; }
+    .excel-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
     .excel-table th, .excel-table td {
       border: 1px solid #cbd5e1;
-      padding: 5px 8px;
-      font-size: 12px;
+      padding: 6px 8px;
       white-space: nowrap;
+      text-align: center;
     }
-    .excel-table th { background-color: #f1f5f9; font-weight: 600; text-align: center; }
+    .excel-table td.text-left { text-align: left; }
+    .excel-table th {
+      background: #f1f5f9;
+      font-weight: 700;
+      color: #1e293b;
+    }
+    .th-blue { background: #eff6ff !important; color: #1e3a8a !important; }
+    .th-amber { background: #fffbeb !important; color: #78350f !important; }
+    .th-purple { background: #faf5ff !important; color: #581c87 !important; }
+    .th-green { background: #ecfdf5 !important; color: #064e3b !important; }
     .editable-cell:hover { background-color: #eff6ff; cursor: pointer; }
     .editable-cell input {
-      width: 100%; border: 1px solid #3b82f6; padding: 2px 4px; outline: none; background: #fff;
+      width: 100%;
+      min-width: 95px;
+      border: 1px solid #2563eb;
+      padding: 2px 4px;
+      font-size: 12px;
+      outline: none;
+      background: #fff;
     }
-
-    /* 상태 배지 스타일 */
     .status-done { background-color: #dcfce7; color: #166534; font-weight: 700; }
     .status-ing { background-color: #dbeafe; color: #1e40af; font-weight: 600; }
     .status-plan { background-color: #f1f5f9; color: #475569; }
-
-    /* A3 가로 단일 페이지 인쇄 설정 */
+    .cal-header-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      background: #cbd5e1;
+      gap: 1px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      overflow: hidden;
+      font-size: 12px;
+    }
+    .cal-day-name {
+      background: #f1f5f9;
+      padding: 8px;
+      text-align: center;
+      font-weight: 700;
+    }
+    .cal-sun { color: #dc2626; }
+    .cal-sat { color: #2563eb; }
+    .cal-body-grid {
+      grid-column: span 7;
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 1px;
+      background: #cbd5e1;
+    }
+    .cal-cell {
+      background: #ffffff;
+      min-height: 92px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .cal-cell.empty { background: #f8fafc; }
+    .cal-date-num { font-size: 11px; font-weight: 700; color: #475569; }
+    .cal-events {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      max-height: 70px;
+      overflow-y: auto;
+    }
+    .ev-tag {
+      font-size: 10px;
+      padding: 2px 4px;
+      border-radius: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .ev-blue { background: #dbeafe; color: #1e40af; }
+    .ev-amber { background: #fef3c7; color: #92400e; }
+    .ev-purple { background: #f3e8ff; color: #6b21a8; }
+    .ev-green { background: #d1fae5; color: #065f46; font-weight: 700; }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: #fff;
+      border-radius: 12px;
+      padding: 20px;
+      width: 100%;
+      max-width: 440px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+    }
+    .modal-title { font-size: 16px; font-weight: 700; margin-bottom: 14px; }
+    .form-group { margin-bottom: 12px; font-size: 12px; }
+    .form-group label { display: block; font-weight: 700; margin-bottom: 4px; color: #334155; }
+    .form-control {
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+    }
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px;
+    }
     @media print {
       @page { size: A3 landscape; margin: 8mm; }
-      body { background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      body { background: #fff; padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       .no-print { display: none !important; }
-      .print-container { width: 100%; box-shadow: none !important; border: none !important; padding: 0 !important; }
+      .card { box-shadow: none; border: 1px solid #94a3b8; padding: 10px; margin-bottom: 10px; }
       .excel-table th, .excel-table td { font-size: 9.5px; padding: 3px 4px; }
     }
   </style>
 </head>
-<body class="p-4 md:p-6">
-
-  <!-- 상단 헤더 & 컨트롤 바 -->
-  <header class="max-w-[1600px] mx-auto bg-white p-4 rounded-xl shadow-sm border border-slate-200 mb-4 flex flex-wrap items-center justify-between gap-4 no-print">
-    <div>
-      <h1 class="text-xl font-bold text-slate-800 flex items-center gap-2">
-        🏗️ 통합 공정 일정 관리 시스템
-        <span id="auth-badge" class="text-xs px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-600 font-medium">조회 모드</span>
-      </h1>
-      <p class="text-xs text-slate-500 mt-1">OSC 3층 분절모듈(에이스펙 M32~M48) 및 전 공정 7단계(제작~출하) 관리</p>
-    </div>
-
-    <div class="flex flex-wrap items-center gap-2">
-      <button onclick="handleAdminAuth()" id="btn-auth" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-800 text-white hover:bg-slate-700 transition">
-        🔒 관리자 인증
-      </button>
-      <button onclick="openAddModal()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-500 transition">
-        + 중분류(공정) 추가
-      </button>
-      <button onclick="resetToDefaultData()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-600 text-white hover:bg-amber-500 transition">
-        🔄 최신 기본일정 복원
-      </button>
-      <button onclick="exportToExcel()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 text-white hover:bg-emerald-500 transition">
-        📊 Excel 내보내기
-      </button>
-      <button onclick="window.print()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-500 transition">
-        🖨️ A3 PDF/인쇄
-      </button>
-    </div>
-  </header>
-
-  <main class="max-w-[1600px] mx-auto space-y-5 print-container">
-
-    <!-- 1. 상단: 대분류 카테고리 트리 구조 -->
-    <section class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
-      <div class="flex items-center justify-between mb-3">
-        <h2 class="text-sm font-bold text-slate-700">1. 카테고리 계층 구조 (대분류 선택)</h2>
-        <div class="flex items-center gap-2 no-print">
-          <input type="text" id="search-input" onkeyup="renderTable()" placeholder="모듈명(M43 등) 또는 상태 검색..." class="text-xs border border-slate-300 rounded-lg px-2.5 py-1 w-52 focus:outline-none focus:border-blue-500" />
+<body>
+  <div class="container">
+    <header class="card no-print">
+      <div class="header-wrap">
+        <div>
+          <div class="title">
+            <span>통합 공정 일정 관리 시스템</span>
+            <span id="auth-badge" class="badge badge-view">조회 모드</span>
+          </div>
+          <p class="subtitle">OSC 3층 분절모듈(에이스펙 M32~M48) 및 전 공정 7단계(제작~출하) 관리</p>
+        </div>
+        <div class="btn-group">
+          <button type="button" onclick="handleAdminAuth()" id="btn-auth" class="btn btn-dark">관리자 인증</button>
+          <button type="button" onclick="openAddModal()" class="btn btn-blue">+ 중분류(공정) 추가</button>
+          <button type="button" onclick="resetToDefaultData()" class="btn btn-amber">최신 기본일정 복원</button>
+          <button type="button" onclick="exportToExcelCSV()" class="btn btn-green">Excel(CSV) 내보내기</button>
+          <button type="button" onclick="window.print()" class="btn btn-indigo">A3 PDF/인쇄</button>
         </div>
       </div>
-      <div id="category-tree" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5">
-        <!-- JS로 렌더링 -->
+    </header>
+
+    <section class="card">
+      <div class="section-head">
+        <h2 class="section-title">1. 카테고리 계층 구조 (대분류 선택)</h2>
+        <div class="no-print">
+          <input type="text" id="search-input" onkeyup="renderTable()" placeholder="모듈명(M43 등) 또는 상태 검색..." class="search-input" />
+        </div>
       </div>
+      <div id="category-tree" class="cat-grid"></div>
     </section>
 
-    <!-- 2. 중단: 7단계 공정 타임라인 테이블 (엑셀 인라인 편집) -->
-    <section class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
-      <div class="flex items-center justify-between mb-3">
-        <h2 class="text-sm font-bold text-slate-700">
-          2. 공정별 7단계 일정표 <span id="current-cat-label" class="text-blue-600">(전체)</span>
+    <section class="card">
+      <div class="section-head">
+        <h2 class="section-title">
+          2. 공정별 7단계 일정표 <span id="current-cat-label" style="color:#2563eb;">(전체)</span>
         </h2>
-        <span class="text-xs text-slate-500 no-print">💡 셀을 클릭하여 날짜/상태를 직접 수정할 수 있습니다. (출하일 수정 시 이전 6단계 자동 역산)</span>
+        <span class="subtitle no-print">셀을 클릭하여 날짜/상태를 직접 수정할 수 있습니다. (출하일 수정 시 이전 6단계 자동 역산)</span>
       </div>
-
-      <table class="w-full excel-table border-collapse" id="schedule-table">
-        <thead>
-          <tr>
-            <th>대분류</th>
-            <th>중분류 (업체/모듈)</th>
-            <th>세부항목 (호기)</th>
-            <th class="bg-blue-50 text-blue-900">1. 제작</th>
-            <th class="bg-blue-50 text-blue-900">2. 제작검사</th>
-            <th class="bg-amber-50 text-amber-900">3. 도장</th>
-            <th class="bg-amber-50 text-amber-900">4. 도장검사</th>
-            <th class="bg-purple-50 text-purple-900">5. 조립</th>
-            <th class="bg-purple-50 text-purple-900">6. 조립검사</th>
-            <th class="bg-emerald-50 text-emerald-900">7. 출하 (기준일)</th>
-            <th>진행상태</th>
-            <th class="no-print">관리</th>
-          </tr>
-        </thead>
-        <tbody id="schedule-tbody">
-          <!-- JS로 렌더링 -->
-        </tbody>
-      </table>
-    </section>
-
-    <!-- 3. 하단: 일일 달력형 공정 스케줄 뷰 -->
-    <section class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
-      <div class="flex items-center justify-between mb-3">
-        <h2 class="text-sm font-bold text-slate-700">3. 일일 공정 스케줄 (캘린더 뷰)</h2>
-        <div class="flex items-center gap-2 no-print">
-          <button onclick="changeMonth(-1)" class="px-2 py-1 text-xs border rounded hover:bg-slate-100">◀ 이전달</button>
-          <span id="calendar-month-label" class="text-xs font-bold px-2">2026년 12월</span>
-          <button onclick="changeMonth(1)" class="px-2 py-1 text-xs border rounded hover:bg-slate-100">다음달 ▶</button>
-        </div>
-      </div>
-      <div class="grid grid-cols-7 gap-px bg-slate-200 border border-slate-200 rounded-lg overflow-hidden text-xs">
-        <div class="bg-slate-100 p-2 text-center font-bold text-red-500">일</div>
-        <div class="bg-slate-100 p-2 text-center font-bold">월</div>
-        <div class="bg-slate-100 p-2 text-center font-bold">화</div>
-        <div class="bg-slate-100 p-2 text-center font-bold">수</div>
-        <div class="bg-slate-100 p-2 text-center font-bold">목</div>
-        <div class="bg-slate-100 p-2 text-center font-bold">금</div>
-        <div class="bg-slate-100 p-2 text-center font-bold text-blue-600">토</div>
-        <div id="calendar-grid" class="col-span-7 grid grid-cols-7 gap-px bg-slate-200">
-          <!-- JS로 렌더링 -->
-        </div>
+      <div class="table-wrap">
+        <table class="excel-table" id="schedule-table">
+          <thead>
+            <tr>
+              <th>대분류</th>
+              <th>중분류 (업체/모듈)</th>
+              <th>세부항목 (호기)</th>
+              <th class="th-blue">1. 제작</th>
+              <th class="th-blue">2. 제작검사</th>
+              <th class="th-amber">3. 도장</th>
+              <th class="th-amber">4. 도장검사</th>
+              <th class="th-purple">5. 조립</th>
+              <th class="th-purple">6. 조립검사</th>
+              <th class="th-green">7. 출하 (기준일)</th>
+              <th>진행상태</th>
+              <th class="no-print">관리</th>
+            </tr>
+          </thead>
+          <tbody id="schedule-tbody"></tbody>
+        </table>
       </div>
     </section>
 
-  </main>
-
-  <!-- 중분류 추가 모달 -->
-  <div id="add-modal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 no-print">
-    <div class="bg-white rounded-xl p-5 w-full max-w-md shadow-xl">
-      <h3 class="text-base font-bold mb-3">새 공정(중분류) 추가</h3>
-      <div class="space-y-3 text-xs">
-        <div>
-          <label class="block font-semibold mb-1">대분류 선택</label>
-          <select id="new-cat" class="w-full border rounded-lg p-2">
-            <option value="OSC">OSC</option>
-            <option value="PCW">PCW</option>
-            <option value="복합동">복합동</option>
-            <option value="SK울산">SK울산</option>
-            <option value="KC배관제작">KC배관제작</option>
-          </select>
-        </div>
-        <div>
-          <label class="block font-semibold mb-1">중분류 (예: OSC 3층 분절모듈(에이스펙))</label>
-          <input type="text" id="new-sub" class="w-full border rounded-lg p-2" placeholder="업체명 또는 모듈명 입력" />
-        </div>
-        <div>
-          <label class="block font-semibold mb-1">세부항목 (예: M49 #1)</label>
-          <input type="text" id="new-item" class="w-full border rounded-lg p-2" placeholder="세부 내역 입력" />
-        </div>
-        <div>
-          <label class="block font-semibold mb-1">출하 예정일 (자동 1일 간격 역산 기준)</label>
-          <input type="date" id="new-ship-date" class="w-full border rounded-lg p-2" />
+    <section class="card">
+      <div class="section-head">
+        <h2 class="section-title">3. 일일 공정 스케줄 (캘린더 뷰)</h2>
+        <div class="btn-group no-print" style="align-items:center;">
+          <button type="button" onclick="changeMonth(-1)" class="btn btn-outline">◀ 이전달</button>
+          <span id="calendar-month-label" style="font-size:13px;font-weight:700;padding:0 8px;">2026년 12월</span>
+          <button type="button" onclick="changeMonth(1)" class="btn btn-outline">다음달 ▶</button>
         </div>
       </div>
-      <div class="flex justify-end gap-2 mt-5">
-        <button onclick="closeAddModal()" class="px-3 py-1.5 text-xs border rounded-lg hover:bg-slate-100">취소</button>
-        <button onclick="addNewRow()" class="px-3 py-1.5 text-xs bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-500">추가하기</button>
+      <div class="cal-header-grid">
+        <div class="cal-day-name cal-sun">일</div>
+        <div class="cal-day-name">월</div>
+        <div class="cal-day-name">화</div>
+        <div class="cal-day-name">수</div>
+        <div class="cal-day-name">목</div>
+        <div class="cal-day-name">금</div>
+        <div class="cal-day-name cal-sat">토</div>
+        <div id="calendar-grid" class="cal-body-grid"></div>
+      </div>
+    </section>
+  </div>
+
+  <div id="add-modal" class="modal-backdrop no-print">
+    <div class="modal-box">
+      <h3 class="modal-title">새 공정(중분류) 추가</h3>
+      <div class="form-group">
+        <label for="new-cat">대분류 선택</label>
+        <select id="new-cat" class="form-control">
+          <option value="OSC">OSC</option>
+          <option value="PCW">PCW</option>
+          <option value="복합동">복합동</option>
+          <option value="SK울산">SK울산</option>
+          <option value="KC배관제작">KC배관제작</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="new-sub">중분류 (예: OSC 3층 분절모듈(에이스펙))</label>
+        <input type="text" id="new-sub" class="form-control" placeholder="업체명 또는 모듈명 입력" />
+      </div>
+      <div class="form-group">
+        <label for="new-item">세부항목 (예: M49 #1)</label>
+        <input type="text" id="new-item" class="form-control" placeholder="세부 내역 입력" />
+      </div>
+      <div class="form-group">
+        <label for="new-ship-date">출하 예정일 (자동 1일 간격 역산 기준)</label>
+        <input type="date" id="new-ship-date" class="form-control" />
+      </div>
+      <div class="modal-actions">
+        <button type="button" onclick="closeAddModal()" class="btn btn-outline">취소</button>
+        <button type="button" onclick="addNewRow()" class="btn btn-blue">추가하기</button>
       </div>
     </div>
   </div>
 
   <script>
-    // ==========================================
-    // 1. 설정 및 초기 데이터 생성 (에이스펙 M32~M48 반영)
-    // ==========================================
-    const ADMIN_PASSWORD = "1412";
-    const STORAGE_KEY = "process_schedule_v2"; // 최신 일정 반영을 위한 키 업데이트
-    const CATEGORIES = ["전체", "OSC", "PCW", "복합동", "SK울산", "KC배관제작"];
-    let selectedCategory = "전체";
-    let currentYear = 2026;
-    let currentMonth = 11; // 12월 (0-indexed)
+    var ADMIN_PASSWORD = "1234";
+    var STORAGE_KEY = "process_schedule_v3";
+    var CATEGORIES = ["전체", "OSC", "PCW", "복합동", "SK울산", "KC배관제작"];
+    var selectedCategory = "전체";
+    var currentYear = 2026;
+    var currentMonth = 11;
 
     function buildInitialData() {
-      const rows = [];
-      let seq = 1;
+      var rows = [];
+      var seq = 1;
 
-      // 1) M32 ~ M40 (#1~#6) : 출하완료
-      for (let m = 32; m <= 40; m++) {
-        for (let u = 1; u <= 6; u++) {
+      for (var m = 32; m <= 40; m++) {
+        for (var u = 1; u <= 6; u++) {
           rows.push({
             id: seq++,
             category: "OSC",
             sub: "OSC 3층 분절모듈(에이스펙)",
-            item: `M${m} #${u}`,
+            item: "M" + m + " #" + u,
             s1: "2026-12-10", s2: "2026-12-11", s3: "2026-12-12", s4: "2026-12-13",
             s5: "2026-12-14", s6: "2026-12-15", s7: "2026-12-16",
             status: "출하완료"
@@ -210,363 +402,495 @@
         }
       }
 
-      // 2) M41 (#1~#6) : #1,2,3,4,6 출하완료 / #5 조립검사·출하대기
-      for (let u = 1; u <= 6; u++) {
-        const isDone = [1, 2, 3, 4, 6].includes(u);
+      for (var u41 = 1; u41 <= 6; u41++) {
+        var isDone41 = (u41 === 1 || u41 === 2 || u41 === 3 || u41 === 4 || u41 === 6);
         rows.push({
           id: seq++,
           category: "OSC",
           sub: "OSC 3층 분절모듈(에이스펙)",
-          item: M41 #${u},
-s1: "2026-12-18", s2: "2026-12-19", s3: "2026-12-20", s4: "2026-12-21",
-s5: "2026-12-22", s6: "2026-12-23", s7: isDone ? "2026-12-24" : "2026-12-30",
-status: isDone ? "출하완료" : "출하대기"
-});
-}
-// 3) M42 (#1~#6) : 조립진행
-for (let u = 1; u <= 6; u++) {
-rows.push({
-id: seq++,
-category: "OSC",
-sub: "OSC 3층 분절모듈(에이스펙)",
-item: M42 #${u},
-s1: "2026-12-24", s2: "2026-12-25", s3: "2026-12-26", s4: "2026-12-27",
-s5: "2026-12-29", s6: "2026-12-30", s7: "2026-12-31",
-status: "조립진행"
-});
-}
-// 4) M43 (#1~#6) : 도장검사완료, 조립 12/30 완료 -> 조립검사 12/31, 출하 01/01
-for (let u = 1; u <= 6; u++) {
-rows.push({
-id: seq++,
-category: "OSC",
-sub: "OSC 3층 분절모듈(에이스펙)",
-item: M43 #${u},
-s1: "2026-12-26", s2: "2026-12-27", s3: "2026-12-28", s4: "2026-12-29",
-s5: "2026-12-30", s6: "2026-12-31", s7: "2027-01-01",
-status: "도장검사완료 (조립12/30)"
-});
-}
-// 5) M44 (#1~#6) : 도장검사진행, 조립 12/31 완료 -> 조립검사 01/01, 출하 01/02
-for (let u = 1; u <= 6; u++) {
-rows.push({
-id: seq++,
-category: "OSC",
-sub: "OSC 3층 분절모듈(에이스펙)",
-item: M44 #${u},
-s1: "2026-12-27", s2: "2026-12-28", s3: "2026-12-29", s4: "2026-12-30",
-s5: "2026-12-31", s6: "2027-01-01", s7: "2027-01-02",
-status: "도장검사진행 (조립12/31)"
-});
-}
-// 6) M45 (#1~#6) : 도장진행, 조립 01/06 완료 -> 도장검사 01/05, 조립검사 01/07, 출하 01/08
-for (let u = 1; u <= 6; u++) {
-rows.push({
-id: seq++,
-category: "OSC",
-sub: "OSC 3층 분절모듈(에이스펙)",
-item: M45 #${u},
-s1: "2026-12-28", s2: "2026-12-29", s3: "2026-12-30", s4: "2027-01-05",
-s5: "2027-01-06", s6: "2027-01-07", s7: "2027-01-08",
-status: "도장진행 (조립01/06)"
-});
-}
-// 7) M46 (#1~#6) : 제작검사진행, 조립 01/08 완료 -> 도장 01/06, 도장검사 01/07, 조립검사 01/09, 출하 01/10
-for (let u = 1; u <= 6; u++) {
-rows.push({
-id: seq++,
-category: "OSC",
-sub: "OSC 3층 분절모듈(에이스펙)",
-item: M46 #${u},
-s1: "2026-12-29", s2: "2026-12-30", s3: "2027-01-06", s4: "2027-01-07",
-s5: "2027-01-08", s6: "2027-01-09", s7: "2027-01-10",
-status: "제작검사진행 (조립01/08)"
-});
-}
-// 8) M47 (#1~#6) : 제작진행(12/28완료), 조립 01/09 완료 -> 조립검사 01/10, 출하 01/11
-for (let u = 1; u <= 6; u++) {
-rows.push({
-id: seq++,
-category: "OSC",
-sub: "OSC 3층 분절모듈(에이스펙)",
-item: M47 #${u},
-s1: "2026-12-28", s2: "2026-12-30", s3: "2027-01-07", s4: "2027-01-08",
-s5: "2027-01-09", s6: "2027-01-10", s7: "2027-01-11",
-status: "제작완료(12/28) · 조립01/09"
-});
-}
-// 9) M48 (#1~#6) : 제작진행(12/29완료), 조립 01/10 완료 -> 조립검사 01/11, 출하 01/12
-for (let u = 1; u <= 6; u++) {
-rows.push({
-id: seq++,
-category: "OSC",
-sub: "OSC 3층 분절모듈(에이스펙)",
-item: M48 #${u},
-s1: "2026-12-29", s2: "2026-12-31", s3: "2027-01-08", s4: "2027-01-09",
-s5: "2027-01-10", s6: "2027-01-11", s7: "2027-01-12",
-status: "제작완료(12/29) · 조립01/10"
-});
-}
-// 기타 대분류 기본 샘플 데이터
-rows.push(
-{ id: seq++, category: "PCW", sub: "PCW 1공구", item: "특수형강 메인프레임", s1: "2026-12-25", s2: "2026-12-26", s3: "2026-12-27", s4: "2026-12-28", s5: "2026-12-29", s6: "2026-12-30", s7: "2026-12-31", status: "조립검사중" },
-{ id: seq++, category: "복합동", sub: "복합동 A구역", item: "대형 트러스 모듈", s1: "2026-12-26", s2: "2026-12-27", s3: "2026-12-28", s4: "2026-12-29", s5: "2026-12-30", s6: "2026-12-31", s7: "2027-01-01", status: "조립중" },
-{ id: seq++, category: "SK울산", sub: "SK울산 파이프랙", item: "PR-01 유닛", s1: "2026-12-27", s2: "2026-12-28", s3: "2026-12-29", s4: "2026-12-30", s5: "2026-12-31", s6: "2027-01-01", s7: "2027-01-02", status: "도장검사진행" },
-{ id: seq++, category: "KC배관제작", sub: "KC 배관 스풀", item: "고압배관 라인 #1", s1: "2026-12-22", s2: "2026-12-23", s3: "2026-12-24", s4: "2026-12-25", s5: "2026-12-26", s6: "2026-12-27", s7: "2026-12-28", status: "출하완료" }
-);
-return rows;
-}
-let scheduleData = JSON.parse(localStorage.getItem(STORAGE_KEY)) || buildInitialData();
-function saveData() {
-localStorage.setItem(STORAGE_KEY, JSON.stringify(scheduleData));
-renderAll();
-}
-function resetToDefaultData() {
-if (!checkAdminPermission()) return;
-if (confirm("현재 브라우저의 임시 데이터를 초기화하고 최신 에이스펙 M32~M48 기본 일정으로 복원하시겠습니까?")) {
-scheduleData = buildInitialData();
-saveData();
-}
-}
-// ==========================================
-// 2. 관리자 비밀번호 쿠키 인증 (당일 1회 유지)
-// ==========================================
-function setDailyCookie(name, value) {
-const now = new Date();
-const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59);
-document.cookie = ${name}=${value}; expires=${midnight.toUTCString()}; path=/;
-}
-function getCookie(name) {
-const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
-return match ? match[2] : null;
-}
-function isAdmin() {
-return getCookie("admin_auth") === "true";
-}
-function handleAdminAuth() {
-if (isAdmin()) {
-alert("오늘 자정까지 이미 관리자 권한이 유지되고 있습니다.");
-return;
-}
-const pw = prompt("자료 수정을 위한 관리자 비밀번호를 입력하세요 (기본값: 1234):");
-if (pw === ADMIN_PASSWORD) {
-setDailyCookie("admin_auth", "true");
-updateAuthUI();
-alert("인증되었습니다. 오늘 하루 동안 비밀번호 재입력 없이 수정 가능합니다.");
-} else if (pw !== null) {
-alert("비밀번호가 일치하지 않습니다.");
-}
-}
-function checkAdminPermission() {
-if (isAdmin()) return true;
-const pw = prompt("수정 권한이 필요합니다. 관리자 비밀번호를 입력하세요 (기본값: 1234):");
-if (pw === ADMIN_PASSWORD) {
-setDailyCookie("admin_auth", "true");
-updateAuthUI();
-return true;
-}
-alert("비밀번호가 올바르지 않아 수정할 수 없습니다.");
-return false;
-}
-function updateAuthUI() {
-const badge = document.getElementById("auth-badge");
-const btn = document.getElementById("btn-auth");
-if (isAdmin()) {
-badge.textContent = "🔓 관리자 모드 (당일 유지)";
-badge.className = "text-xs px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold";
-btn.textContent = "✅ 인증 완료";
-}
-}
-// ==========================================
-// 3. 날짜 계산 로직 (출하일 기준 1일 간격 7단계 역산)
-// ==========================================
-function addDays(dateStr, days) {
-const d = new Date(dateStr);
-if (isNaN(d)) return dateStr;
-d.setDate(d.getDate() + days);
-return d.toISOString().split("T")[0];
-}
-function calculateBackwardStages(shipDate) {
-return {
-s1: addDays(shipDate, -6),
-s2: addDays(shipDate, -5),
-s3: addDays(shipDate, -4),
-s4: addDays(shipDate, -3),
-s5: addDays(shipDate, -2),
-s6: addDays(shipDate, -1),
-s7: shipDate
-};
-}
-// ==========================================
-// 4. UI 렌더링 함수
-// ==========================================
-function renderCategoryTree() {
-const container = document.getElementById("category-tree");
-container.innerHTML = CATEGORIES.map(cat => {
-const count = cat === "전체" ? scheduleData.length : scheduleData.filter(d => d.category === cat).length;
-const active = selectedCategory === cat;
-return <div onclick="selectCategory('${cat}')"  class="cursor-pointer p-3 rounded-lg border transition flex items-center justify-between ${active ? 'bg-blue-600 text-white border-blue-600 shadow-sm' : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'}"> <span class="font-bold text-xs">${cat}</span> <span class="text-[11px] px-2 py-0.5 rounded-full ${active ? 'bg-blue-500 text-white' : 'bg-white text-slate-600 border'}">${count}건</span> </div>;
-}).join("");
-}
-function selectCategory(cat) {
-selectedCategory = cat;
-document.getElementById("current-cat-label").textContent = (${cat});
-renderAll();
-}
-function getStatusClass(status) {
-if (status.includes("출하완료")) return "status-done";
-if (status.includes("진행") || status.includes("완료") || status.includes("중")) return "status-ing";
-return "status-plan";
-}
-function renderTable() {
-const tbody = document.getElementById("schedule-tbody");
-const keyword = (document.getElementById("search-input")?.value || "").toLowerCase().trim();
-const filtered = scheduleData.filter(d => {
-const matchCat = selectedCategory === "전체" || d.category === selectedCategory;
-const matchKey = !keyword ||
-d.sub.toLowerCase().includes(keyword) ||
-d.item.toLowerCase().includes(keyword) ||
-d.status.toLowerCase().includes(keyword);
-return matchCat && matchKey;
-});
-if (filtered.length === 0) {
-tbody.innerHTML = <tr><td colspan="12" class="text-center py-6 text-slate-400">일치하는 공정 데이터가 없습니다.</td></tr>;
-return;
-}
-tbody.innerHTML = filtered.map(row => `
-${row.category}
-${row.sub}${row.item}${row.s1}${row.s2}${row.s3}${row.s4}${row.s5}${row.s6}${row.s7}`).join("");
-}
-function editCell(td, id, field, type) {
-if (td.querySelector("input")) return;
-if (!checkAdminPermission()) return;
-const row = scheduleData.find(r => r.id === id);
-const oldVal = row[field];
-const input = document.createElement("input");
-input.type = type;
-input.value = oldVal;
-td.innerHTML = "";
-td.appendChild(input);
-input.focus();
-const commit = () => {
-const newVal = input.value.trim() || oldVal;
-row[field] = newVal;
-if (field === "s7" && newVal !== oldVal) {
-if (confirm("출하일이 변경되었습니다. 이전 6단계(제작~조립검사) 일정을 1일 간격으로 자동 역산할까요?")) {
-Object.assign(row, calculateBackwardStages(newVal));
-}
-}
-saveData();
-};
-input.addEventListener("blur", commit);
-input.addEventListener("keydown", e => {
-if (e.key === "Enter") commit();
-if (e.key === "Escape") renderTable();
-});
-}
-// ==========================================
-// 5. 달력 뷰 렌더링
-// ==========================================
-function renderCalendar() {
-const grid = document.getElementById("calendar-grid");
-const label = document.getElementById("calendar-month-label");
-label.textContent = ${currentYear}년 ${currentMonth + 1}월;
-const firstDay = new Date(currentYear, currentMonth, 1).getDay();
-const lastDate = new Date(currentYear, currentMonth + 1, 0).getDate();
-const filtered = selectedCategory === "전체"
-? scheduleData
-: scheduleData.filter(d => d.category === selectedCategory);
-let html = "";
-for (let i = 0; i < firstDay; i++) {
-html += <div class="bg-slate-50 min-h-[90px] p-1.5"></div>;
-}
-for (let day = 1; day <= lastDate; day++) {
-const dateStr = ${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')};
-const events = [];
-filtered.forEach(item => {
-if (item.s1 === dateStr) events.push({ tag: "제작", text: item.item, color: "bg-blue-100 text-blue-800" });
-if (item.s3 === dateStr) events.push({ tag: "도장", text: item.item, color: "bg-amber-100 text-amber-800" });
-if (item.s5 === dateStr) events.push({ tag: "조립", text: item.item, color: "bg-purple-100 text-purple-800" });
-if (item.s7 === dateStr) events.push({ tag: "출하", text: item.item, color: "bg-emerald-100 text-emerald-800 font-bold" });
-});
-html += <div class="bg-white min-h-[90px] p-1.5 flex flex-col gap-1"> <span class="font-semibold text-[11px] text-slate-600">${day}</span> <div class="space-y-0.5 overflow-y-auto max-h-[70px]"> ${events.map(ev =>
+          item: "M41 #" + u41,
+          s1: "2026-12-18", s2: "2026-12-19", s3: "2026-12-20", s4: "2026-12-21",
+          s5: "2026-12-22", s6: "2026-12-23", s7: isDone41 ? "2026-12-24" : "2026-12-30",
+          status: isDone41 ? "출하완료" : "출하대기"
+        });
+      }
 
-[${ev.tag}] ${ev.text}
+      for (var u42 = 1; u42 <= 6; u42++) {
+        rows.push({
+          id: seq++,
+          category: "OSC",
+          sub: "OSC 3층 분절모듈(에이스펙)",
+          item: "M42 #" + u42,
+          s1: "2026-12-24", s2: "2026-12-25", s3: "2026-12-26", s4: "2026-12-27",
+          s5: "2026-12-29", s6: "2026-12-30", s7: "2026-12-31",
+          status: "조립진행"
+        });
+      }
 
-).join("")} </div> </div> ;
-}
-grid.innerHTML = html;
-}
-function changeMonth(delta) {
-currentMonth += delta;
-if (currentMonth < 0) { currentMonth = 11; currentYear--; }
-if (currentMonth > 11) { currentMonth = 0; currentYear++; }
-renderCalendar();
-}
-// ==========================================
-// 6. 항목 추가 / 삭제 / 엑셀 내보내기
-// ==========================================
-function openAddModal() {
-if (!checkAdminPermission()) return;
-document.getElementById("new-ship-date").value = new Date().toISOString().split("T")[0];
-document.getElementById("add-modal").classList.remove("hidden");
-document.getElementById("add-modal").classList.add("flex");
-}
-function closeAddModal() {
-document.getElementById("add-modal").classList.add("hidden");
-document.getElementById("add-modal").classList.remove("flex");
-}
-function addNewRow() {
-const category = document.getElementById("new-cat").value;
-const sub = document.getElementById("new-sub").value.trim();
-const item = document.getElementById("new-item").value.trim();
-const shipDate = document.getElementById("new-ship-date").value;
-if (!sub || !item || !shipDate) {
-alert("모든 항목을 입력해 주세요.");
-return;
-}
-const stages = calculateBackwardStages(shipDate);
-scheduleData.push({
-id: Date.now(),
-category,
-sub,
-item,
-...stages,
-status: "예정"
-});
-closeAddModal();
-saveData();
-}
-function deleteRow(id) {
-if (!checkAdminPermission()) return;
-if (confirm("해당 공정 항목을 삭제하시겠습니까?")) {
-scheduleData = scheduleData.filter(d => d.id !== id);
-saveData();
-}
-}
-function exportToExcel() {
-const exportRows = scheduleData.map(r => ({
-"대분류": r.category,
-"중분류": r.sub,
-"세부항목": r.item,
-"1.제작": r.s1,
-"2.제작검사": r.s2,
-"3.도장": r.s3,
-"4.도장검사": r.s4,
-"5.조립": r.s5,
-"6.조립검사": r.s6,
-"7.출하": r.s7,
-"진행상태": r.status
-}));
-const ws = XLSX.utils.json_to_sheet(exportRows);
-const wb = XLSX.utils.book_new();
-XLSX.utils.book_append_sheet(wb, ws, "통합공정일정표");
-XLSX.writeFile(wb, 통합공정_일정표_에이스펙반영_${new Date().toISOString().slice(0,10)}.xlsx);
-}
-function renderAll() {
-renderCategoryTree();
-renderTable();
-renderCalendar();
-}
-updateAuthUI();
-renderAll();
+      for (var u43 = 1; u43 <= 6; u43++) {
+        rows.push({
+          id: seq++,
+          category: "OSC",
+          sub: "OSC 3층 분절모듈(에이스펙)",
+          item: "M43 #" + u43,
+          s1: "2026-12-26", s2: "2026-12-27", s3: "2026-12-28", s4: "2026-12-29",
+          s5: "2026-12-30", s6: "2026-12-31", s7: "2027-01-01",
+          status: "도장검사완료 (조립12/30)"
+        });
+      }
+
+      for (var u44 = 1; u44 <= 6; u44++) {
+        rows.push({
+          id: seq++,
+          category: "OSC",
+          sub: "OSC 3층 분절모듈(에이스펙)",
+          item: "M44 #" + u44,
+          s1: "2026-12-27", s2: "2026-12-28", s3: "2026-12-29", s4: "2026-12-30",
+          s5: "2026-12-31", s6: "2027-01-01", s7: "2027-01-02",
+          status: "도장검사진행 (조립12/31)"
+        });
+      }
+
+      for (var u45 = 1; u45 <= 6; u45++) {
+        rows.push({
+          id: seq++,
+          category: "OSC",
+          sub: "OSC 3층 분절모듈(에이스펙)",
+          item: "M45 #" + u45,
+          s1: "2026-12-28", s2: "2026-12-29", s3: "2026-12-30", s4: "2027-01-05",
+          s5: "2027-01-06", s6: "2027-01-07", s7: "2027-01-08",
+          status: "도장진행 (조립01/06)"
+        });
+      }
+
+      for (var u46 = 1; u46 <= 6; u46++) {
+        rows.push({
+          id: seq++,
+          category: "OSC",
+          sub: "OSC 3층 분절모듈(에이스펙)",
+          item: "M46 #" + u46,
+          s1: "2026-12-29", s2: "2026-12-30", s3: "2027-01-06", s4: "2027-01-07",
+          s5: "2027-01-08", s6: "2027-01-09", s7: "2027-01-10",
+          status: "제작검사진행 (조립01/08)"
+        });
+      }
+
+      for (var u47 = 1; u47 <= 6; u47++) {
+        rows.push({
+          id: seq++,
+          category: "OSC",
+          sub: "OSC 3층 분절모듈(에이스펙)",
+          item: "M47 #" + u47,
+          s1: "2026-12-28", s2: "2026-12-30", s3: "2027-01-07", s4: "2027-01-08",
+          s5: "2027-01-09", s6: "2027-01-10", s7: "2027-01-11",
+          status: "제작완료(12/28) · 조립01/09"
+        });
+      }
+
+      for (var u48 = 1; u48 <= 6; u48++) {
+        rows.push({
+          id: seq++,
+          category: "OSC",
+          sub: "OSC 3층 분절모듈(에이스펙)",
+          item: "M48 #" + u48,
+          s1: "2026-12-29", s2: "2026-12-31", s3: "2027-01-08", s4: "2027-01-09",
+          s5: "2027-01-10", s6: "2027-01-11", s7: "2027-01-12",
+          status: "제작완료(12/29) · 조립01/10"
+        });
+      }
+
+      rows.push(
+        { id: seq++, category: "PCW", sub: "PCW 1공구", item: "특수형강 메인프레임", s1: "2026-12-25", s2: "2026-12-26", s3: "2026-12-27", s4: "2026-12-28", s5: "2026-12-29", s6: "2026-12-30", s7: "2026-12-31", status: "조립검사중" },
+        { id: seq++, category: "복합동", sub: "복합동 A구역", item: "대형 트러스 모듈", s1: "2026-12-26", s2: "2026-12-27", s3: "2026-12-28", s4: "2026-12-29", s5: "2026-12-30", s6: "2026-12-31", s7: "2027-01-01", status: "조립중" },
+        { id: seq++, category: "SK울산", sub: "SK울산 파이프랙", item: "PR-01 유닛", s1: "2026-12-27", s2: "2026-12-28", s3: "2026-12-29", s4: "2026-12-30", s5: "2026-12-31", s6: "2027-01-01", s7: "2027-01-02", status: "도장검사진행" },
+        { id: seq++, category: "KC배관제작", sub: "KC 배관 스풀", item: "고압배관 라인 #1", s1: "2026-12-22", s2: "2026-12-23", s3: "2026-12-24", s4: "2026-12-25", s5: "2026-12-26", s6: "2026-12-27", s7: "2026-12-28", status: "출하완료" }
+      );
+
+      return rows;
+    }
+
+    var scheduleData = null;
+    try {
+      var saved = localStorage.getItem(STORAGE_KEY);
+      scheduleData = saved ? JSON.parse(saved) : buildInitialData();
+    } catch (e) {
+      scheduleData = buildInitialData();
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(scheduleData));
+      } catch (e) {}
+      renderAll();
+    }
+
+    function resetToDefaultData() {
+      if (!checkAdminPermission()) return;
+      if (confirm("현재 브라우저의 임시 데이터를 초기화하고 최신 에이스펙 M32~M48 기본 일정으로 복원하시겠습니까?")) {
+        scheduleData = buildInitialData();
+        saveData();
+      }
+    }
+
+    function setDailyCookie(name, value) {
+      var now = new Date();
+      var midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59);
+      document.cookie = name + "=" + value + "; expires=" + midnight.toUTCString() + "; path=/";
+    }
+
+    function getCookie(name) {
+      var match = document.cookie.match(new RegExp("(^| )" + name + "=([^;]+)"));
+      return match ? match[2] : null;
+    }
+
+    function isAdmin() {
+      return getCookie("admin_auth") === "true";
+    }
+
+    function handleAdminAuth() {
+      if (isAdmin()) {
+        alert("오늘 자정까지 이미 관리자 권한이 유지되고 있습니다.");
+        return;
+      }
+      var pw = prompt("자료 수정을 위한 관리자 비밀번호를 입력하세요 (기본값: 1234):");
+      if (pw === ADMIN_PASSWORD) {
+        setDailyCookie("admin_auth", "true");
+        updateAuthUI();
+        alert("인증되었습니다. 오늘 하루 동안 비밀번호 재입력 없이 수정 가능합니다.");
+      } else if (pw !== null) {
+        alert("비밀번호가 일치하지 않습니다.");
+      }
+    }
+
+    function checkAdminPermission() {
+      if (isAdmin()) return true;
+      var pw = prompt("수정 권한이 필요합니다. 관리자 비밀번호를 입력하세요 (기본값: 1234):");
+      if (pw === ADMIN_PASSWORD) {
+        setDailyCookie("admin_auth", "true");
+        updateAuthUI();
+        return true;
+      }
+      alert("비밀번호가 올바르지 않아 수정할 수 없습니다.");
+      return false;
+    }
+
+    function updateAuthUI() {
+      var badge = document.getElementById("auth-badge");
+      var btn = document.getElementById("btn-auth");
+      if (isAdmin()) {
+        badge.textContent = "관리자 모드 (당일 유지)";
+        badge.className = "badge badge-admin";
+        btn.textContent = "인증 완료";
+      }
+    }
+
+    function addDays(dateStr, days) {
+      var parts = dateStr.split("-");
+      if (parts.length !== 3) return dateStr;
+      var d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      if (isNaN(d.getTime())) return dateStr;
+      d.setDate(d.getDate() + days);
+      var yyyy = d.getFullYear();
+      var mm = String(d.getMonth() + 1).padStart(2, "0");
+      var dd = String(d.getDate()).padStart(2, "0");
+      return yyyy + "-" + mm + "-" + dd;
+    }
+
+    function calculateBackwardStages(shipDate) {
+      return {
+        s1: addDays(shipDate, -6),
+        s2: addDays(shipDate, -5),
+        s3: addDays(shipDate, -4),
+        s4: addDays(shipDate, -3),
+        s5: addDays(shipDate, -2),
+        s6: addDays(shipDate, -1),
+        s7: shipDate
+      };
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderCategoryTree() {
+      var container = document.getElementById("category-tree");
+      var html = "";
+      for (var i = 0; i < CATEGORIES.length; i++) {
+        var cat = CATEGORIES[i];
+        var count = 0;
+        if (cat === "전체") {
+          count = scheduleData.length;
+        } else {
+          for (var j = 0; j < scheduleData.length; j++) {
+            if (scheduleData[j].category === cat) count++;
+          }
+        }
+        var activeClass = (selectedCategory === cat) ? " active" : "";
+        html += '<div onclick="selectCategory('' + cat + '')" class="cat-box' + activeClass + '">' +
+                '<span>' + escapeHtml(cat) + '</span>' +
+                '<span class="cat-count">' + count + '건</span>' +
+                '</div>';
+      }
+      container.innerHTML = html;
+    }
+
+    function selectCategory(cat) {
+      selectedCategory = cat;
+      document.getElementById("current-cat-label").textContent = "(" + cat + ")";
+      renderAll();
+    }
+
+    function getStatusClass(status) {
+      if (status.indexOf("출하완료") !== -1) return "status-done";
+      if (status.indexOf("진행") !== -1 || status.indexOf("완료") !== -1 || status.indexOf("중") !== -1) return "status-ing";
+      return "status-plan";
+    }
+
+    function renderTable() {
+      var tbody = document.getElementById("schedule-tbody");
+      var searchEl = document.getElementById("search-input");
+      var keyword = searchEl ? searchEl.value.toLowerCase().trim() : "";
+
+      var filtered = [];
+      for (var i = 0; i < scheduleData.length; i++) {
+        var d = scheduleData[i];
+        var matchCat = (selectedCategory === "전체" || d.category === selectedCategory);
+        var matchKey = (!keyword ||
+          d.sub.toLowerCase().indexOf(keyword) !== -1 ||
+          d.item.toLowerCase().indexOf(keyword) !== -1 ||
+          d.status.toLowerCase().indexOf(keyword) !== -1);
+        if (matchCat && matchKey) {
+          filtered.push(d);
+        }
+      }
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="12" style="padding:24px;color:#94a3b8;">일치하는 공정 데이터가 없습니다.</td></tr>';
+        return;
+      }
+
+      var html = "";
+      for (var k = 0; k < filtered.length; k++) {
+        var r = filtered[k];
+        html += '<tr>' +
+          '<td><strong>' + escapeHtml(r.category) + '</strong></td>' +
+          '<td class="text-left editable-cell" onclick="editCell(this,' + r.id + ','sub','text')">' + escapeHtml(r.sub) + '</td>' +
+          '<td class="text-left editable-cell" onclick="editCell(this,' + r.id + ','item','text')">' + escapeHtml(r.item) + '</td>' +
+          '<td class="editable-cell" onclick="editCell(this,' + r.id + ','s1','date')">' + escapeHtml(r.s1) + '</td>' +
+          '<td class="editable-cell" onclick="editCell(this,' + r.id + ','s2','date')">' + escapeHtml(r.s2) + '</td>' +
+          '<td class="editable-cell" onclick="editCell(this,' + r.id + ','s3','date')">' + escapeHtml(r.s3) + '</td>' +
+          '<td class="editable-cell" onclick="editCell(this,' + r.id + ','s4','date')">' + escapeHtml(r.s4) + '</td>' +
+          '<td class="editable-cell" onclick="editCell(this,' + r.id + ','s5','date')">' + escapeHtml(r.s5) + '</td>' +
+          '<td class="editable-cell" onclick="editCell(this,' + r.id + ','s6','date')">' + escapeHtml(r.s6) + '</td>' +
+          '<td class="editable-cell" style="font-weight:700;" onclick="editCell(this,' + r.id + ','s7','date')">' + escapeHtml(r.s7) + '</td>' +
+          '<td class="editable-cell ' + getStatusClass(r.status) + '" onclick="editCell(this,' + r.id + ','status','text')">' + escapeHtml(r.status) + '</td>' +
+          '<td class="no-print"><button type="button" class="btn-del" onclick="deleteRow(' + r.id + ')">삭제</button></td>' +
+          '</tr>';
+      }
+      tbody.innerHTML = html;
+    }
+
+    function editCell(td, id, field, type) {
+      if (td.querySelector("input")) return;
+      if (!checkAdminPermission()) return;
+
+      var row = null;
+      for (var i = 0; i < scheduleData.length; i++) {
+        if (scheduleData[i].id === id) {
+          row = scheduleData[i];
+          break;
+        }
+      }
+      if (!row) return;
+
+      var oldVal = row[field];
+      var input = document.createElement("input");
+      input.type = type;
+      input.value = oldVal;
+      td.innerHTML = "";
+      td.appendChild(input);
+      input.focus();
+
+      var committed = false;
+      function commit() {
+        if (committed) return;
+        committed = true;
+        var newVal = input.value.trim() || oldVal;
+        row[field] = newVal;
+        if (field === "s7" && newVal !== oldVal) {
+          if (confirm("출하일이 변경되었습니다. 이전 6단계(제작~조립검사) 일정을 1일 간격으로 자동 역산할까요?")) {
+            var calc = calculateBackwardStages(newVal);
+            row.s1 = calc.s1;
+            row.s2 = calc.s2;
+            row.s3 = calc.s3;
+            row.s4 = calc.s4;
+            row.s5 = calc.s5;
+            row.s6 = calc.s6;
+            row.s7 = calc.s7;
+          }
+        }
+        saveData();
+      }
+
+      input.addEventListener("blur", commit);
+      input.addEventListener("keydown", function(e) {
+        if (e.key === "Enter") commit();
+        if (e.key === "Escape") {
+          committed = true;
+          renderTable();
+        }
+      });
+    }
+
+    function renderCalendar() {
+      var grid = document.getElementById("calendar-grid");
+      var label = document.getElementById("calendar-month-label");
+      label.textContent = currentYear + "년 " + (currentMonth + 1) + "월";
+
+      var firstDay = new Date(currentYear, currentMonth, 1).getDay();
+      var lastDate = new Date(currentYear, currentMonth + 1, 0).getDate();
+
+      var filtered = [];
+      for (var i = 0; i < scheduleData.length; i++) {
+        if (selectedCategory === "전체" || scheduleData[i].category === selectedCategory) {
+          filtered.push(scheduleData[i]);
+        }
+      }
+
+      var html = "";
+      for (var e = 0; e < firstDay; e++) {
+        html += '<div class="cal-cell empty"></div>';
+      }
+
+      var mmStr = String(currentMonth + 1).padStart(2, "0");
+      for (var day = 1; day <= lastDate; day++) {
+        var ddStr = String(day).padStart(2, "0");
+        var dateStr = currentYear + "-" + mmStr + "-" + ddStr;
+        var evHtml = "";
+
+        for (var j = 0; j < filtered.length; j++) {
+          var item = filtered[j];
+          if (item.s1 === dateStr) evHtml += '<div class="ev-tag ev-blue">[제작] ' + escapeHtml(item.item) + '</div>';
+          if (item.s3 === dateStr) evHtml += '<div class="ev-tag ev-amber">[도장] ' + escapeHtml(item.item) + '</div>';
+          if (item.s5 === dateStr) evHtml += '<div class="ev-tag ev-purple">[조립] ' + escapeHtml(item.item) + '</div>';
+          if (item.s7 === dateStr) evHtml += '<div class="ev-tag ev-green">[출하] ' + escapeHtml(item.item) + '</div>';
+        }
+
+        html += '<div class="cal-cell">' +
+                '<span class="cal-date-num">' + day + '</span>' +
+                '<div class="cal-events">' + evHtml + '</div>' +
+                '</div>';
+      }
+      grid.innerHTML = html;
+    }
+
+    function changeMonth(delta) {
+      currentMonth += delta;
+      if (currentMonth < 0) {
+        currentMonth = 11;
+        currentYear--;
+      }
+      if (currentMonth > 11) {
+        currentMonth = 0;
+        currentYear++;
+      }
+      renderCalendar();
+    }
+
+    function openAddModal() {
+      if (!checkAdminPermission()) return;
+      var today = new Date();
+      var yyyy = today.getFullYear();
+      var mm = String(today.getMonth() + 1).padStart(2, "0");
+      var dd = String(today.getDate()).padStart(2, "0");
+      document.getElementById("new-ship-date").value = yyyy + "-" + mm + "-" + dd;
+      document.getElementById("add-modal").classList.add("open");
+    }
+
+    function closeAddModal() {
+      document.getElementById("add-modal").classList.remove("open");
+    }
+
+    function addNewRow() {
+      var category = document.getElementById("new-cat").value;
+      var sub = document.getElementById("new-sub").value.trim();
+      var item = document.getElementById("new-item").value.trim();
+      var shipDate = document.getElementById("new-ship-date").value;
+
+      if (!sub || !item || !shipDate) {
+        alert("모든 항목을 입력해 주세요.");
+        return;
+      }
+
+      var stages = calculateBackwardStages(shipDate);
+      scheduleData.push({
+        id: Date.now(),
+        category: category,
+        sub: sub,
+        item: item,
+        s1: stages.s1,
+        s2: stages.s2,
+        s3: stages.s3,
+        s4: stages.s4,
+        s5: stages.s5,
+        s6: stages.s6,
+        s7: stages.s7,
+        status: "예정"
+      });
+
+      document.getElementById("new-sub").value = "";
+      document.getElementById("new-item").value = "";
+      closeAddModal();
+      saveData();
+    }
+
+    function deleteRow(id) {
+      if (!checkAdminPermission()) return;
+      if (confirm("해당 공정 항목을 삭제하시겠습니까?")) {
+        var next = [];
+        for (var i = 0; i < scheduleData.length; i++) {
+          if (scheduleData[i].id !== id) next.push(scheduleData[i]);
+        }
+        scheduleData = next;
+        saveData();
+      }
+    }
+
+    function exportToExcelCSV() {
+      var headers = ["대분류", "중분류", "세부항목", "1.제작", "2.제작검사", "3.도장", "4.도장검사", "5.조립", "6.조립검사", "7.출하", "진행상태"];
+      var lines = [headers.join(",")];
+      for (var i = 0; i < scheduleData.length; i++) {
+        var r = scheduleData[i];
+        var cols = [r.category, r.sub, r.item, r.s1, r.s2, r.s3, r.s4, r.s5, r.s6, r.s7, r.status].map(function(v) {
+          return '"' + String(v).replace(/"/g, '""') + '"';
+        });
+        lines.push(cols.join(","));
+      }
+      var csvContent = "﻿" + lines.join("
+");
+      var blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = "통합공정_일정표_에이스펙반영.csv";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function renderAll() {
+      renderCategoryTree();
+      renderTable();
+      renderCalendar();
+    }
+
+    updateAuthUI();
+    renderAll();
+  </script>
+</body>
+</html>
