@@ -491,7 +491,7 @@
         alert("오늘 자정까지 이미 관리자 권한이 유지되고 있습니다.");
         return;
       }
-      var pw = prompt("자료 수정을 위한 관리자 비밀번호를 입력하세요 (기본값: 1234):");
+      var pw = prompt("자료 수정을 위한 관리자 비밀번호를 입력하세요");
       if (pw === ADMIN_PASSWORD) {
         setDailyCookie("admin_auth", "true");
         updateAuthUI();
