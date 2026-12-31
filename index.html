@@ -991,6 +991,200 @@ updateRevBtn();
       updateRevBtn();
     }
 
+        var onlyDelayMode = false;
+
+    function getTodayStr() {
+      var t = new Date();
+      return t.getFullYear() + "-" + String(t.getMonth() + 1).padStart(2, "0") + "-" + String(t.getDate()).padStart(2, "0");
+    }
+
+    function isCompletedStatus(st) {
+      var s = String(st || "");
+      return (s.indexOf("출하완료") !== -1 || s.indexOf("반입완료") !== -1 || s.indexOf("입고완료") !== -1 || s.indexOf("부재없음") !== -1);
+    }
+
+    // 지연('delay') / 임박('warn') / 정상('') 자동 판별
+    function getDelayState(row) {
+      if (!row || isCompletedStatus(row.status)) return "";
+      var s7 = String(row.s7 || "").trim();
+      if (!s7 || s7 === "-" || s7.length !== 10) return "";
+      var today = getTodayStr();
+      var tomorrow = addDays(today, 1);
+      if (s7 < today) return "delay";
+      if (s7 === today || s7 === tomorrow) return "warn";
+      return "";
+    }
+
+    function toggleDelayFilter() {
+      onlyDelayMode = !onlyDelayMode;
+      var btn = document.getElementById("btn-delay-filter");
+      if (btn) btn.className = "btn btn-red-out" + (onlyDelayMode ? " on" : "");
+      renderTable();
+    }
+
+    function updateDelayBadgeCount() {
+      var dCnt = 0, wCnt = 0;
+      for (var i = 0; i < scheduleData.length; i++) {
+        var ds = getDelayState(scheduleData.at(i));
+        if (ds === "delay") dCnt++;
+        else if (ds === "warn") wCnt++;
+      }
+      var btn = document.getElementById("btn-delay-filter");
+      if (btn) btn.textContent = "지연 " + dCnt + " / 임박 " + wCnt + (onlyDelayMode ? " (필터ON)" : "");
+    }
+
+    function updateRevBtn() {
+      var rev = getNextRev();
+      var bCsv = document.getElementById("btn-export-csv");
+      var bXlsx = document.getElementById("btn-export-xlsx");
+      if (bCsv) bCsv.textContent = "CSV 다운로드 (Rev" + rev + ")";
+      if (bXlsx) bXlsx.textContent = "XLSX 다운로드 (Rev" + rev + ")";
+      updateDelayBadgeCount();
+    }
+
+    function renderTable() {
+      var kw = (document.getElementById("search-input").value || "").toLowerCase().trim();
+      var html = "", cnt = 0;
+      for (var i = 0; i < scheduleData.length; i++) {
+        var r = scheduleData.at(i);
+        var dState = getDelayState(r);
+        if (selectedCategory !== "전체" && r.category !== selectedCategory) continue;
+        if (onlyDelayMode && !dState) continue;
+        if (kw && (r.sub + " " + r.item + " " + r.status + " " + (r.team || "")).toLowerCase().indexOf(kw) === -1) continue;
+        cnt++;
+        var rid = esc(r.id);
+        var trCls = dState === "delay" ? ' class="row-delay"' : (dState === "warn" ? ' class="row-warn"' : "");
+        var stCls = dState === "delay" ? "st-delay" : (dState === "warn" ? "st-warn" : stClass(r.status));
+        var alertTag = dState === "delay" ? '<span class="tag-alert tag-delay">지연</span>' : (dState === "warn" ? '<span class="tag-alert tag-warn">임박</span>' : "");
+
+        html += '<tr' + trCls + '>' +
+          '<td><strong>' + esc(r.category) + '</strong></td>' +
+          '<td class="tl edit" onclick="editCell(this,\'' + rid + '\',\'sub\',\'text\')">' + esc(r.sub) + '</td>' +
+          '<td class="tl edit" onclick="editCell(this,\'' + rid + '\',\'item\',\'text\')">' + alertTag + esc(r.item) + '</td>' +
+          '<td class="edit" onclick="editCell(this,\'' + rid + '\',\'s1\',\'date\')">' + esc(r.s1) + '</td>' +
+          '<td class="edit" onclick="editCell(this,\'' + rid + '\',\'s2\',\'date\')">' + esc(r.s2) + '</td>' +
+          '<td class="edit" onclick="editCell(this,\'' + rid + '\',\'s3\',\'date\')">' + esc(r.s3) + '</td>' +
+          '<td class="edit" onclick="editCell(this,\'' + rid + '\',\'s4\',\'date\')">' + esc(r.s4) + '</td>' +
+          '<td class="edit" onclick="editCell(this,\'' + rid + '\',\'s5\',\'date\')">' + esc(r.s5) + '</td>' +
+          '<td class="edit" onclick="editCell(this,\'' + rid + '\',\'s6\',\'date\')">' + esc(r.s6) + '</td>' +
+          '<td class="edit" style="font-weight:700;" onclick="editCell(this,\'' + rid + '\',\'s7\',\'date\')">' + esc(r.s7) + '</td>' +
+          '<td class="edit ' + stCls + '" onclick="editCell(this,\'' + rid + '\',\'status\',\'text\')">' + esc(r.status) + '</td>' +
+          '<td class="edit" onclick="editCell(this,\'' + rid + '\',\'qty\',\'text\')">' + esc(r.qty || "-") + '</td>' +
+          '<td class="edit" onclick="editCell(this,\'' + rid + '\',\'team\',\'text\')">' + esc(r.team || "-") + '</td>' +
+          '<td class="no-print"><button type="button" class="btn-del" onclick="deleteRow(\'' + rid + '\')">삭제</button></td></tr>';
+      }
+      document.getElementById("schedule-tbody").innerHTML = cnt ? html : '<tr><td colspan="14" style="padding:24px;color:#94a3b8;">조건에 해당하는 공정 데이터가 없습니다.</td></tr>';
+      updateDelayBadgeCount();
+    }
+
+    // 1) CSV 단독 다운로드
+    function exportToCSV() {
+      var rev = getNextRev();
+      var headers = ["대분류","중분류","세부항목","1.제작","2.제작검사","3.도장","4.도장검사","5.조립","6.조립검사","7.출하","진행상태","경고상태","물량","담당/조립팀"];
+      var lines = [headers.join(",")];
+      for (var i = 0; i < scheduleData.length; i++) {
+        var r = scheduleData.at(i);
+        var ds = getDelayState(r);
+        var warnTxt = ds === "delay" ? "지연" : (ds === "warn" ? "임박" : "정상");
+        var cols = [r.category, r.sub, r.item, r.s1, r.s2, r.s3, r.s4, r.s5, r.s6, r.s7, r.status, warnTxt, r.qty || "-", r.team || "-"].map(function(v) {
+          return '"' + String(v || "").replace(/"/g, '""') + '"';
+        });
+        lines.push(cols.join(","));
+      }
+      var dStr = getTodayStr().replace(/-/g, "").slice(2);
+      var blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = "통합공정_일정표_" + dStr + "_Rev" + rev + ".csv";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      localStorage.setItem(REV_KEY, String(rev + 1));
+      updateRevBtn();
+    }
+
+    // 2) XLSX 단독 다운로드 (3개 시트 + 지연 경고 색상 서식 반영)
+    function exportToXLSX() {
+      if (typeof XLSX === "undefined") {
+        alert("XLSX 라이브러리를 불러오지 못했습니다. 인터넷 연결을 확인하거나 CSV 다운로드를 이용해 주세요.");
+        return;
+      }
+      var rev = getNextRev();
+      var todayStr = getTodayStr();
+      var dDot = todayStr.replace(/-/g, ".");
+      var dShort = todayStr.replace(/-/g, "").slice(2);
+      var wb = XLSX.utils.book_new();
+      var bdr = { top:{style:"thin",color:{rgb:"CBD5E1"}}, bottom:{style:"thin",color:{rgb:"CBD5E1"}}, left:{style:"thin",color:{rgb:"CBD5E1"}}, right:{style:"thin",color:{rgb:"CBD5E1"}} };
+      var stTitle = { font:{name:"맑은 고딕",sz:13,bold:true,color:{rgb:"FFFFFF"}}, fill:{fgColor:{rgb:"1E293B"}}, alignment:{horizontal:"left",vertical:"center"} };
+      var stHead = { font:{name:"맑은 고딕",sz:10,bold:true,color:{rgb:"0F172A"}}, fill:{fgColor:{rgb:"E2E8F0"}}, alignment:{horizontal:"center",vertical:"center",wrapText:true}, border:bdr };
+
+      // 시트 1: 주단위 계층표 요약
+      var s1 = [["통합공정 주단위 계층표 (" + dDot + " Rev" + rev + ")", "", "", "", "", ""], ["제작구분", "OSC", "PCW", "복합동", "SK울산", "KC배관제작"]];
+      var cats5 = ["OSC", "PCW", "복합동", "SK울산", "KC배관제작"];
+      var bucket = [[], [], [], [], []];
+      for (var i = 0; i < scheduleData.length; i++) {
+        var it = scheduleData.at(i);
+        var cIdx = cats5.indexOf(it.category);
+        if (cIdx !== -1 && bucket.at(cIdx).length < 25) {
+          var ds1 = getDelayState(it);
+          var prefix = ds1 === "delay" ? "[지연] " : (ds1 === "warn" ? "[임박] " : "");
+          bucket.at(cIdx).push(prefix + it.item + " (" + it.status + " / 출:" + (it.s7 || "-") + ")");
+        }
+      }
+      var maxR = 1;
+      for (var m = 0; m < 5; m++) if (bucket.at(m).length > maxR) maxR = bucket.at(m).length;
+      for (var rIdx = 0; rIdx < maxR; rIdx++) {
+        s1.push([rIdx === 0 ? "전체 현황" : "", bucket.at(0).at(rIdx)||"", bucket.at(1).at(rIdx)||"", bucket.at(2).at(rIdx)||"", bucket.at(3).at(rIdx)||"", bucket.at(4).at(rIdx)||""]);
+      }
+      var ws1 = XLSX.utils.aoa_to_sheet(s1);
+      ws1["!cols"] = [{wch:16},{wch:34},{wch:32},{wch:32},{wch:26},{wch:28}];
+      XLSX.utils.book_append_sheet(wb, ws1, "1.주단위_카테고리_계층표");
+
+      // 시트 2: 마스터 공정표 (지연 적색 / 임박 주황 / 완료 녹색 서식 적용)
+      var s2 = [
+        ["통합공정 일정표 (" + dDot + " Rev" + rev + ") - 마스터 공정표", "", "", "", "", "", "", "", "", "", "", "", "", ""],
+        ["대분류","중분류","세부항목","1.제작","2.제작검사","3.도장","4.도장검사","5.조립","6.조립검사","7.출하","진행상태","경고상태","물량","담당/조립팀"]
+      ];
+      for (var j = 0; j < scheduleData.length; j++) {
+        var r2 = scheduleData.at(j);
+        var ds2 = getDelayState(r2);
+        var wLabel = ds2 === "delay" ? "지연" : (ds2 === "warn" ? "임박" : "정상");
+        s2.push([r2.category, r2.sub, r2.item, r2.s1, r2.s2, r2.s3, r2.s4, r2.s5, r2.s6, r2.s7, r2.status, wLabel, r2.qty||"-", r2.team||"-"]);
+      }
+      var ws2 = XLSX.utils.aoa_to_sheet(s2);
+      ws2["!merges"] = [{ s:{r:0,c:0}, e:{r:0,c:13} }];
+      ws2["!cols"] = [{wch:11},{wch:24},{wch:22},{wch:12},{wch:12},{wch:12},{wch:12},{wch:12},{wch:12},{wch:12},{wch:22},{wch:10},{wch:10},{wch:18}];
+      for (var rr = 0; rr < s2.length; rr++) {
+        var rowWarn = rr > 1 ? s2.at(rr).at(11) : "";
+        var rowSt = rr > 1 ? String(s2.at(rr).at(10)) : "";
+        for (var cc = 0; cc < 14; cc++) {
+          var cellRef = XLSX.utils.encode_cell({ r: rr, c: cc });
+          if (!ws2[cellRef]) ws2[cellRef] = { t: "s", v: "" };
+          if (rr === 0) ws2[cellRef].s = stTitle;
+          else if (rr === 1) ws2[cellRef].s = stHead;
+          else {
+            var bg = "FFFFFF";
+            if (rowWarn === "지연") bg = (cc === 10 || cc === 11) ? "FEE2E2" : "FEF2F2";
+            else if (rowWarn === "임박") bg = (cc === 10 || cc === 11) ? "FFEDD5" : "FFF7ED";
+            else if (cc === 10 && isCompletedStatus(rowSt)) bg = "DCFCE7";
+            ws2[cellRef].s = {
+              font: { name:"맑은 고딕", sz:9.5, bold:(cc===0||cc===9||cc===11), color:{rgb: rowWarn==="지연"&&cc>=10?"B91C1C":"1E293B"} },
+              fill: { fgColor:{rgb:bg} },
+              alignment: { horizontal:(cc===1||cc===2)?"left":"center", vertical:"center" },
+              border: bdr
+              };
+              }
+              }
+              }
+              ws2["!pageSetup"] = { paperSize: 8, orientation: "landscape", fitToWidth: 1, fitToHeight: 0 };
+              XLSX.utils.book_append_sheet(wb, ws2, "2.통합공정_일정표");
+              XLSX.writeFile(wb, "통합공정_일정표_" + dShort + "_Rev" + rev + ".xlsx");
+              localStorage.setItem(REV_KEY, String(rev + 1));
+              updateRevBtn();
+              }
+    
     function renderAll() {
       renderCategoryTree();
       renderTable();
