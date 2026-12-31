@@ -82,8 +82,24 @@
       .cal-cell { min-height: 105px; }
       .cal-evs { max-height: none; overflow: visible; }
     }
-  </style>
+
+
+  /* 공정 지연 / 임박 자동 경고 스타일 */
+  tr.row-delay td { background-color: #fef2f2; }
+  tr.row-warn td { background-color: #fff7ed; }
+  .st-delay { background: #fee2e2 !important; color: #b91c1c !important; font-weight: 700; border: 1px solid #fca5a5; }
+  .st-warn { background: #ffedd5 !important; color: #c2410c !important; font-weight: 700; border: 1px solid #fdba74; }
+  .tag-alert { display: inline-block; font-size: 10px; padding: 1px 5px; border-radius: 4px; margin-right: 4px; font-weight: 700; }
+  .tag-delay { background: #dc2626; color: #fff; }
+  .tag-warn { background: #ea580c; color: #fff; }
+  .ev-delay { background: #fee2e2 !important; color: #b91c1c !important; border-left: 3px solid #dc2626; font-weight: 700; }
+  .btn-red-out { background: #fff; color: #dc2626; border: 1px solid #fca5a5; }
+  .btn-red-out.on { background: #dc2626; color: #fff; border-color: #dc2626; }
+</style>
+
+  
   <script src="https://jsdelivr.net">
+    
 function exportToExcelRevFormat() {
       if (typeof XLSX === "undefined") {
         alert("엑셀 생성 라이브러리를 불러오는 중입니다. 잠시 후 다시 시도해 주세요.");
@@ -386,14 +402,16 @@ updateRevBtn();
           <p class="sub-txt">Supabase 클라우드 실시간 동기화 · CSV/엑셀 붙여넣기(Import) · 자동 리비전 내보내기</p>
         </div>
         <div class="btn-row">
+          <button type="button" onclick="toggleDelayFilter()" id="btn-delay-filter" class="btn btn-red-out">지연/임박만 보기 (0)</button>
           <button type="button" onclick="handleAdminAuth()" id="btn-auth" class="btn btn-dark">관리자 인증</button>
           <button type="button" onclick="fetchFromSupabase(true)" class="btn btn-out">DB 새로고침</button>
           <button type="button" onclick="openAddModal()" class="btn btn-blue">+ 공정 추가</button>
           <button type="button" onclick="openImportModal()" class="btn btn-teal">일정 가져오기(Import)</button>
-          <button type="button" onclick="exportToCSV()" id="btn-export" class="btn btn-green">일정 내보내기 (Rev11)</button>
+          <button type="button" onclick="exportToCSV()" id="btn-export-csv" class="btn btn-out">CSV 다운로드 (Rev11)</button>
+          <button type="button" onclick="exportToXLSX()" id="btn-export-xlsx" class="btn btn-green">XLSX 다운로드 (Rev11)</button>
           <button type="button" onclick="window.print()" class="btn btn-indigo">A3 PDF/인쇄</button>
         </div>
-      </div>
+
     </header>
 
     <section class="card">
