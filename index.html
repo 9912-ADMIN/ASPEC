@@ -3,344 +3,132 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>통합 공정 일정 관리 시스템</title>
-  <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+  <title>통합 공정 일정 관리 시스템 (Supabase 실시간 연동)</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", sans-serif;
-      background-color: #f8fafc;
-      color: #1e293b;
-      padding: 20px;
-      line-height: 1.4;
-    }
-    .container { max-width: 1600px; margin: 0 auto; }
-    .card {
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-radius: 12px;
-      padding: 16px 20px;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-      margin-bottom: 18px;
-    }
-    .header-wrap {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-    .title {
-      font-size: 20px;
-      font-weight: 700;
-      color: #0f172a;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .subtitle { font-size: 12px; color: #64748b; margin-top: 4px; }
-    .badge {
-      font-size: 11px;
-      padding: 3px 10px;
-      border-radius: 999px;
-      font-weight: 600;
-    }
-    .badge-view { background: #e2e8f0; color: #475569; }
-    .badge-admin { background: #dcfce7; color: #166534; }
-    .btn-group { display: flex; flex-wrap: wrap; gap: 8px; }
-    .btn {
-      border: none;
-      border-radius: 8px;
-      padding: 7px 12px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: opacity 0.15s;
-    }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif; background: #f8fafc; color: #1e293b; padding: 18px; line-height: 1.4; }
+    .container { max-width: 1640px; margin: 0 auto; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px 18px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); margin-bottom: 16px; }
+    .flex-between { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .title { font-size: 19px; font-weight: 700; color: #0f172a; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .sub-txt { font-size: 12px; color: #64748b; margin-top: 3px; }
+    .badge { font-size: 11px; padding: 3px 10px; border-radius: 999px; font-weight: 600; }
+    .b-view { background: #e2e8f0; color: #475569; }
+    .b-admin { background: #dcfce7; color: #166534; }
+    .b-sync { background: #dbeafe; color: #1e40af; }
+    .b-err { background: #fee2e2; color: #b91c1c; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .btn { border: none; border-radius: 7px; padding: 7px 11px; font-size: 12px; font-weight: 600; cursor: pointer; }
     .btn:hover { opacity: 0.88; }
     .btn-dark { background: #1e293b; color: #fff; }
     .btn-blue { background: #2563eb; color: #fff; }
-    .btn-amber { background: #d97706; color: #fff; }
     .btn-teal { background: #0d9488; color: #fff; }
     .btn-green { background: #059669; color: #fff; }
     .btn-indigo { background: #4f46e5; color: #fff; }
-    .btn-outline { background: #fff; color: #334155; border: 1px solid #cbd5e1; }
-    .btn-del {
-      background: #fee2e2;
-      color: #b91c1c;
-      border: 1px solid #fecaca;
-      padding: 2px 7px;
-      font-size: 11px;
-      border-radius: 4px;
-      cursor: pointer;
-    }
-    .section-head {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-    .section-title { font-size: 14px; font-weight: 700; color: #334155; }
-    .search-input {
-      font-size: 12px;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      padding: 6px 10px;
-      width: 240px;
-      outline: none;
-    }
-    .search-input:focus { border-color: #2563eb; }
-    .cat-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 10px;
-    }
-    .cat-box {
-      cursor: pointer;
-      padding: 12px 14px;
-      border-radius: 8px;
-      border: 1px solid #e2e8f0;
-      background: #f8fafc;
-      color: #334155;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 13px;
-      font-weight: 700;
-      transition: all 0.15s;
-    }
-    .cat-box:hover { background: #f1f5f9; }
-    .cat-box.active {
-      background: #2563eb;
-      color: #ffffff;
-      border-color: #2563eb;
-    }
-    .cat-count {
-      font-size: 11px;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: #ffffff;
-      color: #475569;
-      border: 1px solid #e2e8f0;
-    }
-    .cat-box.active .cat-count {
-      background: #1d4ed8;
-      color: #ffffff;
-      border-color: #3b82f6;
-    }
-    .table-wrap { overflow-x: auto; }
-    .excel-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 12px;
-    }
-    .excel-table th, .excel-table td {
-      border: 1px solid #cbd5e1;
-      padding: 6px 8px;
-      white-space: nowrap;
-      text-align: center;
-    }
-    .excel-table td.text-left { text-align: left; }
-    .excel-table th {
-      background: #f1f5f9;
-      font-weight: 700;
-      color: #1e293b;
-    }
-    .th-blue { background: #eff6ff !important; color: #1e3a8a !important; }
-    .th-amber { background: #fffbeb !important; color: #78350f !important; }
-    .th-purple { background: #faf5ff !important; color: #581c87 !important; }
-    .th-green { background: #ecfdf5 !important; color: #064e3b !important; }
-    .editable-cell:hover { background-color: #eff6ff; cursor: pointer; }
-    .editable-cell input {
-      width: 100%;
-      min-width: 95px;
-      border: 1px solid #2563eb;
-      padding: 2px 4px;
-      font-size: 12px;
-      outline: none;
-      background: #fff;
-    }
-    .status-done { background-color: #dcfce7; color: #166534; font-weight: 700; }
-    .status-ing { background-color: #dbeafe; color: #1e40af; font-weight: 600; }
-    .status-plan { background-color: #f1f5f9; color: #475569; }
-    .cal-header-grid {
-      display: grid;
-      grid-template-columns: repeat(7, 1fr);
-      background: #cbd5e1;
-      gap: 1px;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      overflow: hidden;
-      font-size: 12px;
-    }
-    .cal-day-name {
-      background: #f1f5f9;
-      padding: 8px;
-      text-align: center;
-      font-weight: 700;
-    }
-    .cal-sun { color: #dc2626; }
-    .cal-sat { color: #2563eb; }
-    .cal-body-grid {
-      grid-column: span 7;
-      display: grid;
-      grid-template-columns: repeat(7, 1fr);
-      gap: 1px;
-      background: #cbd5e1;
-    }
-    .cal-cell {
-      background: #ffffff;
-      min-height: 92px;
-      padding: 6px;
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-    }
+    .btn-out { background: #fff; color: #334155; border: 1px solid #cbd5e1; }
+    .btn-out.on { background: #eff6ff; color: #1d4ed8; border-color: #3b82f6; }
+    .btn-del { background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; padding: 2px 6px; font-size: 11px; border-radius: 4px; cursor: pointer; }
+    .sec-title { font-size: 14px; font-weight: 700; color: #334155; }
+    .search-box { font-size: 12px; border: 1px solid #cbd5e1; border-radius: 7px; padding: 6px 10px; width: 240px; }
+    .cat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 9px; margin-top: 10px; }
+    .cat-box { cursor: pointer; padding: 11px 13px; border-radius: 8px; border: 1px solid #e2e8f0; background: #f8fafc; font-size: 13px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+    .cat-box.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+    .cat-cnt { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: #fff; color: #475569; border: 1px solid #e2e8f0; }
+    .cat-box.active .cat-cnt { background: #1d4ed8; color: #fff; border-color: #3b82f6; }
+    .tbl-wrap { overflow-x: auto; max-height: 520px; margin-top: 10px; border: 1px solid #cbd5e1; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { border: 1px solid #cbd5e1; padding: 5px 7px; white-space: nowrap; text-align: center; }
+    td.tl { text-align: left; }
+    th { background: #f1f5f9; font-weight: 700; position: sticky; top: 0; z-index: 2; }
+    .th-b { background: #eff6ff !important; color: #1e3a8a; }
+    .th-a { background: #fffbeb !important; color: #78350f; }
+    .th-p { background: #faf5ff !important; color: #581c87; }
+    .th-g { background: #ecfdf5 !important; color: #064e3b; }
+    .edit:hover { background: #eff6ff; cursor: pointer; }
+    .edit input { width: 100%; min-width: 90px; border: 1px solid #2563eb; padding: 2px 4px; font-size: 12px; }
+    .st-done { background: #dcfce7; color: #166534; font-weight: 700; }
+    .st-ing { background: #dbeafe; color: #1e40af; font-weight: 600; }
+    .st-plan { background: #f1f5f9; color: #475569; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); background: #cbd5e1; gap: 1px; border: 1px solid #cbd5e1; border-radius: 8px; overflow: hidden; margin-top: 10px; }
+    .cal-hd { background: #f1f5f9; padding: 7px; text-align: center; font-size: 12px; font-weight: 700; }
+    .cal-body { grid-column: span 7; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px; background: #cbd5e1; }
+    .cal-cell { background: #fff; min-height: 155px; padding: 6px; display: flex; flex-direction: column; gap: 4px; overflow: hidden; }
+    .cal-cell.expanded { min-height: 235px; }
     .cal-cell.empty { background: #f8fafc; }
-    .cal-date-num { font-size: 11px; font-weight: 700; color: #475569; }
-    .cal-events {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      max-height: 70px;
-      overflow-y: auto;
-    }
-    .ev-tag {
-      font-size: 10px;
-      padding: 2px 4px;
-      border-radius: 4px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .ev-blue { background: #dbeafe; color: #1e40af; }
-    .ev-amber { background: #fef3c7; color: #92400e; }
-    .ev-purple { background: #f3e8ff; color: #6b21a8; }
-    .ev-green { background: #d1fae5; color: #065f46; font-weight: 700; }
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.55);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      z-index: 100;
-      padding: 16px;
-    }
-    .modal-backdrop.open { display: flex; }
-    .modal-box {
-      background: #fff;
-      border-radius: 12px;
-      padding: 20px;
-      width: 100%;
-      max-width: 460px;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
-    }
-    .modal-title { font-size: 16px; font-weight: 700; margin-bottom: 14px; }
-    .form-group { margin-bottom: 12px; font-size: 12px; }
-    .form-group label { display: block; font-weight: 700; margin-bottom: 4px; color: #334155; }
-    .form-control {
-      width: 100%;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      padding: 8px 10px;
-      font-size: 12px;
-    }
-    .info-box {
-      background: #f1f5f9;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      padding: 10px 12px;
-      font-size: 11.5px;
-      color: #334155;
-      margin-bottom: 12px;
-      line-height: 1.5;
-    }
-    .radio-group {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      margin-top: 6px;
-    }
-    .radio-label {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-weight: 500;
-      cursor: pointer;
-    }
-    .modal-actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: 8px;
-      margin-top: 16px;
-    }
+    .cal-top { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #f1f5f9; padding-bottom: 3px; }
+    .cal-num { font-size: 12px; font-weight: 700; color: #334155; }
+    .cal-badge { font-size: 10px; background: #f1f5f9; color: #475569; padding: 1px 6px; border-radius: 999px; font-weight: 600; }
+    .cal-evs { display: flex; flex-direction: column; gap: 3px; overflow-y: auto; max-height: 122px; padding-right: 2px; }
+    .cal-cell.expanded .cal-evs { max-height: 202px; }
+    .ev { font-size: 11px; padding: 3px 5px; border-radius: 4px; line-height: 1.3; word-break: keep-all; }
+    .ev-b { background: #dbeafe; color: #1e40af; }
+    .ev-a { background: #fef3c7; color: #92400e; }
+    .ev-p { background: #f3e8ff; color: #6b21a8; }
+    .ev-g { background: #d1fae5; color: #065f46; font-weight: 700; }
+    .modal { position: fixed; inset: 0; background: rgba(15,23,42,0.55); display: none; align-items: center; justify-content: center; z-index: 100; padding: 16px; }
+    .modal.open { display: flex; }
+    .m-box { background: #fff; border-radius: 12px; padding: 20px; width: 100%; max-width: 480px; box-shadow: 0 10px 25px rgba(0,0,0,0.18); }
+    .fg { margin-bottom: 11px; font-size: 12px; }
+    .fg label { display: block; font-weight: 700; margin-bottom: 4px; }
+    .fc { width: 100%; border: 1px solid #cbd5e1; border-radius: 7px; padding: 7px 9px; font-size: 12px; }
+    .info { background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 7px; padding: 9px; font-size: 11.5px; margin-bottom: 11px; line-height: 1.5; }
     @media print {
-      @page { size: A3 landscape; margin: 8mm; }
+      @page { size: A3 landscape; margin: 7mm; }
       body { background: #fff; padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       .no-print { display: none !important; }
-      .card { box-shadow: none; border: 1px solid #94a3b8; padding: 10px; margin-bottom: 10px; }
-      .excel-table th, .excel-table td { font-size: 9.5px; padding: 3px 4px; }
+      .card { box-shadow: none; border: 1px solid #94a3b8; padding: 8px; margin-bottom: 8px; }
+      .tbl-wrap { max-height: none; overflow: visible; }
+      th, td { font-size: 9px; padding: 2px 3px; position: static; }
+      .cal-cell { min-height: 105px; }
+      .cal-evs { max-height: none; overflow: visible; }
     }
   </style>
 </head>
 <body>
   <div class="container">
     <header class="card no-print">
-      <div class="header-wrap">
+      <div class="flex-between">
         <div>
           <div class="title">
             <span>통합 공정 일정 관리 시스템</span>
-            <span id="auth-badge" class="badge badge-view">조회 모드</span>
+            <span id="auth-badge" class="badge b-view">조회 모드</span>
+            <span id="db-badge" class="badge b-sync">DB 연결 대기</span>
           </div>
-          <p class="subtitle">OSC 3층 분절모듈(에이스펙 M32~M48) 및 전 공정 7단계(제작~출하) 관리 · Excel Import/Export 지원</p>
+          <p class="sub-txt">Supabase 클라우드 실시간 동기화 · CSV/엑셀 붙여넣기(Import) · 자동 리비전 내보내기</p>
         </div>
-        <div class="btn-group">
+        <div class="btn-row">
           <button type="button" onclick="handleAdminAuth()" id="btn-auth" class="btn btn-dark">관리자 인증</button>
-          <button type="button" onclick="openAddModal()" class="btn btn-blue">+ 중분류(공정) 추가</button>
-          <button type="button" onclick="openImportModal()" class="btn btn-teal">Excel 가져오기(Import)</button>
-          <button type="button" onclick="exportToExcel()" class="btn btn-green">Excel 내보내기(Export)</button>
-          <button type="button" onclick="resetToDefaultData()" class="btn btn-amber">최신 기본일정 복원</button>
+          <button type="button" onclick="fetchFromSupabase(true)" class="btn btn-out">DB 새로고침</button>
+          <button type="button" onclick="openAddModal()" class="btn btn-blue">+ 공정 추가</button>
+          <button type="button" onclick="openImportModal()" class="btn btn-teal">일정 가져오기(Import)</button>
+          <button type="button" onclick="exportToCSV()" id="btn-export" class="btn btn-green">일정 내보내기 (Rev11)</button>
           <button type="button" onclick="window.print()" class="btn btn-indigo">A3 PDF/인쇄</button>
         </div>
       </div>
     </header>
 
     <section class="card">
-      <div class="section-head">
-        <h2 class="section-title">1. 카테고리 계층 구조 (대분류 선택)</h2>
-        <div class="no-print">
-          <input type="text" id="search-input" onkeyup="renderTable()" placeholder="모듈명(M43 등) 또는 상태 검색..." class="search-input" />
-        </div>
+      <div class="flex-between">
+        <h2 class="sec-title">1. 카테고리 계층 구조 (대분류 선택)</h2>
+        <input type="text" id="search-input" onkeyup="renderTable()" placeholder="모듈명(M44, PCW, C25 등) 또는 상태 검색..." class="search-box no-print" />
       </div>
       <div id="category-tree" class="cat-grid"></div>
     </section>
 
     <section class="card">
-      <div class="section-head">
-        <h2 class="section-title">
-          2. 공정별 7단계 일정표 <span id="current-cat-label" style="color:#2563eb;">(전체)</span>
-        </h2>
-        <span class="subtitle no-print">셀을 클릭하여 날짜/상태를 직접 수정할 수 있습니다. (출하일 수정 시 이전 6단계 자동 역산)</span>
+      <div class="flex-between">
+        <h2 class="sec-title">2. 공정별 7단계 일정표 <span id="current-cat-label" style="color:#2563eb;">(전체)</span></h2>
+        <span class="sub-txt no-print">셀 클릭 시 직접 수정 및 클라우드 DB 자동 반영 (출하일 수정 시 이전 6단계 자동 역산)</span>
       </div>
-      <div class="table-wrap">
-        <table class="excel-table" id="schedule-table">
+      <div class="tbl-wrap">
+        <table>
           <thead>
             <tr>
-              <th>대분류</th>
-              <th>중분류 (업체/모듈)</th>
-              <th>세부항목 (호기)</th>
-              <th class="th-blue">1. 제작</th>
-              <th class="th-blue">2. 제작검사</th>
-              <th class="th-amber">3. 도장</th>
-              <th class="th-amber">4. 도장검사</th>
-              <th class="th-purple">5. 조립</th>
-              <th class="th-purple">6. 조립검사</th>
-              <th class="th-green">7. 출하 (기준일)</th>
-              <th>진행상태</th>
-              <th class="no-print">관리</th>
+              <th>대분류</th><th>중분류</th><th>세부항목</th>
+              <th class="th-b">1.제작</th><th class="th-b">2.제작검사</th>
+              <th class="th-a">3.도장</th><th class="th-a">4.도장검사</th>
+              <th class="th-p">5.조립</th><th class="th-p">6.조립검사</th>
+              <th class="th-g">7.출하</th><th>진행상태</th><th>물량</th><th>담당/조립팀</th><th class="no-print">관리</th>
             </tr>
           </thead>
           <tbody id="schedule-tbody"></tbody>
@@ -349,126 +137,168 @@
     </section>
 
     <section class="card">
-      <div class="section-head">
-        <h2 class="section-title">3. 일일 공정 스케줄 (캘린더 뷰)</h2>
-        <div class="btn-group no-print" style="align-items:center;">
-          <button type="button" onclick="changeMonth(-1)" class="btn btn-outline">◀ 이전달</button>
-          <span id="calendar-month-label" style="font-size:13px;font-weight:700;padding:0 8px;">2026년 12월</span>
-          <button type="button" onclick="changeMonth(1)" class="btn btn-outline">다음달 ▶</button>
+      <div class="flex-between">
+        <h2 class="sec-title">3. 일일 공정 스케줄 (캘린더 뷰 · 겹침 방지 묶음 요약)</h2>
+        <div class="btn-row no-print">
+          <button type="button" onclick="toggleGroupMode()" id="btn-group-mode" class="btn btn-out on">묶음표기: ON</button>
+          <button type="button" onclick="toggleExpandCal()" id="btn-expand-cal" class="btn btn-out">칸 확대: OFF</button>
+          <button type="button" onclick="changeMonth(-1)" class="btn btn-out">이전달</button>
+          <span id="calendar-month-label" style="font-size:13px;font-weight:700;padding:0 6px;">2026년 12월</span>
+          <button type="button" onclick="changeMonth(1)" class="btn btn-out">다음달</button>
         </div>
       </div>
-      <div class="cal-header-grid">
-        <div class="cal-day-name cal-sun">일</div>
-        <div class="cal-day-name">월</div>
-        <div class="cal-day-name">화</div>
-        <div class="cal-day-name">수</div>
-        <div class="cal-day-name">목</div>
-        <div class="cal-day-name">금</div>
-        <div class="cal-day-name cal-sat">토</div>
-        <div id="calendar-grid" class="cal-body-grid"></div>
+      <div class="cal-grid">
+        <div class="cal-hd" style="color:#dc2626;">일</div>
+        <div class="cal-hd">월</div><div class="cal-hd">화</div><div class="cal-hd">수</div><div class="cal-hd">목</div><div class="cal-hd">금</div>
+        <div class="cal-hd" style="color:#2563eb;">토</div>
+        <div id="calendar-grid" class="cal-body"></div>
       </div>
     </section>
   </div>
 
-  <div id="add-modal" class="modal-backdrop no-print">
-    <div class="modal-box">
-      <h3 class="modal-title">새 공정(중분류) 추가</h3>
-      <div class="form-group">
-        <label for="new-cat">대분류 선택</label>
-        <select id="new-cat" class="form-control">
-          <option value="OSC">OSC</option>
-          <option value="PCW">PCW</option>
-          <option value="복합동">복합동</option>
-          <option value="SK울산">SK울산</option>
-          <option value="KC배관제작">KC배관제작</option>
+  <div id="add-modal" class="modal no-print">
+    <div class="m-box">
+      <h3 style="font-size:15px;font-weight:700;margin-bottom:12px;">새 공정 항목 추가</h3>
+      <div class="fg"><label for="new-cat">대분류</label>
+        <select id="new-cat" class="fc">
+          <option value="OSC">OSC</option><option value="PCW">PCW</option><option value="복합동">복합동</option>
+          <option value="SK울산">SK울산</option><option value="KC배관제작">KC배관제작</option>
         </select>
       </div>
-      <div class="form-group">
-        <label for="new-sub">중분류 (예: OSC 3층 분절모듈(에이스펙))</label>
-        <input type="text" id="new-sub" class="form-control" placeholder="업체명 또는 모듈명 입력" />
-      </div>
-      <div class="form-group">
-        <label for="new-item">세부항목 (예: M49 #1)</label>
-        <input type="text" id="new-item" class="form-control" placeholder="세부 내역 입력" />
-      </div>
-      <div class="form-group">
-        <label for="new-ship-date">출하 예정일 (자동 1일 간격 역산 기준)</label>
-        <input type="date" id="new-ship-date" class="form-control" />
-      </div>
-      <div class="modal-actions">
-        <button type="button" onclick="closeAddModal()" class="btn btn-outline">취소</button>
+      <div class="fg"><label for="new-sub">중분류</label><input type="text" id="new-sub" class="fc" placeholder="예: OSC 3층 분절모듈(에이스펙)" /></div>
+      <div class="fg"><label for="new-item">세부항목</label><input type="text" id="new-item" class="fc" placeholder="예: M49 #1" /></div>
+      <div class="fg"><label for="new-ship-date">출하 예정일 (1일 간격 자동 역산)</label><input type="date" id="new-ship-date" class="fc" /></div>
+      <div class="fg"><label for="new-qty">물량</label><input type="text" id="new-qty" class="fc" value="1 EA" /></div>
+      <div class="fg"><label for="new-team">담당/조립팀</label><input type="text" id="new-team" class="fc" placeholder="예: 조립-수민 / 에이블" /></div>
+      <div class="btn-row" style="justify-content:flex-end;margin-top:14px;">
+        <button type="button" onclick="closeAddModal()" class="btn btn-out">취소</button>
         <button type="button" onclick="addNewRow()" class="btn btn-blue">추가하기</button>
       </div>
     </div>
   </div>
 
-  <div id="import-modal" class="modal-backdrop no-print">
-    <div class="modal-box">
-      <h3 class="modal-title">Excel / CSV 파일 가져오기 (일정 업데이트)</h3>
-      <div class="info-box">
-        <strong>지원 파일 형식:</strong> .xlsx, .xls, .csv<br />
-        <strong>표준 컬럼 구성:</strong> 대분류, 중분류, 세부항목, 1.제작, 2.제작검사, 3.도장, 4.도장검사, 5.조립, 6.조립검사, 7.출하, 진행상태<br />
-        ※ 다운로드한 엑셀 파일을 수정한 뒤 그대로 업로드하면 일괄 반영됩니다.
+  <div id="import-modal" class="modal no-print">
+    <div class="m-box">
+      <h3 style="font-size:15px;font-weight:700;margin-bottom:10px;">일정 가져오기 (CSV 파일 또는 엑셀 복사·붙여넣기)</h3>
+      <div class="info">
+        <strong>방법 1:</strong> 동기화용 .csv 파일 선택 업로드<br />
+        <strong>방법 2:</strong> 엑셀 시트(헤더 포함) 영역을 드래그 복사(Ctrl+C) 후 아래 입력창에 붙여넣기(Ctrl+V)
       </div>
-      <div class="form-group">
-        <label for="excel-file-input">업로드할 엑셀 파일 선택</label>
-        <input type="file" id="excel-file-input" accept=".xlsx,.xls,.csv" class="form-control" />
+      <div class="fg"><label for="csv-file-input">CSV 파일 선택</label><input type="file" id="csv-file-input" accept=".csv,.txt" class="fc" /></div>
+      <div class="fg"><label for="paste-area">또는 엑셀 표 데이터 붙여넣기</label><textarea id="paste-area" rows="5" class="fc" placeholder="대분류  중분류  세부항목  1.제작 ... (엑셀에서 복사해 붙여넣으세요)"></textarea></div>
+      <div class="fg">
+        <label>업데이트 방식</label>
+        <label style="font-weight:400;display:flex;gap:6px;margin-top:4px;"><input type="radio" name="import-mode" value="upsert" checked /> 병합 업데이트 (일치 항목 수정 + 신규 추가)</label>
+        <label style="font-weight:400;display:flex;gap:6px;margin-top:4px;"><input type="radio" name="import-mode" value="replace" /> 전체 덮어쓰기 (기존 데이터 삭제 후 교체)</label>
       </div>
-      <div class="form-group">
-        <label>업데이트 방식 선택</label>
-        <div class="radio-group">
-          <label class="radio-label">
-            <input type="radio" name="import-mode" value="upsert" checked />
-            <span><strong>병합 업데이트 (권장):</strong> 대분류·중분류·세부항목이 일치하는 항목은 수정하고, 새 항목은 추가</span>
-          </label>
-          <label class="radio-label">
-            <input type="radio" name="import-mode" value="replace" />
-            <span><strong>전체 덮어쓰기:</strong> 기존 웹 데이터를 지우고 엑셀 파일 내용으로 전체 교체</span>
-          </label>
-        </div>
-      </div>
-      <div class="modal-actions">
-        <button type="button" onclick="closeImportModal()" class="btn btn-outline">취소</button>
-        <button type="button" onclick="processExcelImport()" class="btn btn-teal">일정 업데이트 적용</button>
+      <div class="btn-row" style="justify-content:flex-end;margin-top:14px;">
+        <button type="button" onclick="closeImportModal()" class="btn btn-out">취소</button>
+        <button type="button" onclick="processDataImport()" class="btn btn-teal">적용 및 DB 동기화</button>
       </div>
     </div>
   </div>
-
   <script>
-    var ADMIN_PASSWORD = "1234";
-    var STORAGE_KEY = "process_schedule_261230_rev0";
+    var ADMIN_PASSWORD = "9912";
+    var SB_PROJECT_ID = "yukcessradyuljnsvqys";
+    var SB_BASE_URL = "https://" + SB_PROJECT_ID + ".supabase.co/rest/v1/process_schedules";
+    var SB_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl1a2Nlc3NyYWR5dWxqbnN2cXlzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgzOTY4ODcsImV4cCI6MjExMzk3Mjg4N30.O4txx6Gi_sxFRBhlJTlAYUdbZUZXin3Vb-1wDQvpGd8";
+
+    var STORAGE_KEY = "process_schedule_sb_cache_v3";
+    var REV_KEY = "process_schedule_rev_num";
     var CATEGORIES = ["전체", "OSC", "PCW", "복합동", "SK울산", "KC배관제작"];
     var selectedCategory = "전체";
     var currentYear = 2026;
     var currentMonth = 11;
+    var calGroupMode = true;
+    var calExpanded = false;
+    var isEditing = false;
 
-    var DEFAULT_SCHEDULE_DATA = [{"id": 1, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M32 #1", "s1": "2026-12-10", "s2": "2026-12-11", "s3": "2026-12-12", "s4": "2026-12-13", "s5": "2026-12-14", "s6": "2026-12-15", "s7": "2026-12-16", "status": "출하완료"}, {"id": 2, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M32 #2", "s1": "2026-12-10", "s2": "2026-12-11", "s3": "2026-12-12", "s4": "2026-12-13", "s5": "2026-12-14", "s6": "2026-12-15", "s7": "2026-12-16", "status": "출하완료"}, {"id": 3, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M32 #3", "s1": "2026-12-10", "s2": "2026-12-11", "s3": "2026-12-12", "s4": "2026-12-13", "s5": "2026-12-14", "s6": "2026-12-15", "s7": "2026-12-16", "status": "출하완료"}, {"id": 4, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M32 #4", "s1": "2026-12-10", "s2": "2026-12-11", "s3": "2026-12-12", "s4": "2026-12-13", "s5": "2026-12-14", "s6": "2026-12-15", "s7": "2026-12-16", "status": "출하완료"}, {"id": 5, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M32 #5", "s1": "2026-12-10", "s2": "2026-12-11", "s3": "2026-12-12", "s4": "2026-12-13", "s5": "2026-12-14", "s6": "2026-12-15", "s7": "2026-12-16", "status": "출하완료"}, {"id": 6, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M32 #6", "s1": "2026-12-10", "s2": "2026-12-11", "s3": "2026-12-12", "s4": "2026-12-13", "s5": "2026-12-14", "s6": "2026-12-15", "s7": "2026-12-16", "status": "출하완료"}, {"id": 7, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M33 #1", "s1": "2026-12-10", "s2": "2026-12-11", "s3": "2026-12-12", "s4": "2026-12-13", "s5": "2026-12-14", "s6": "2026-12-15", "s7": "2026-12-16", "status": "출하완료"}, {"id": 8, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M33 #2", "s1": "2026-12-10", "s2": "2026-12-11", "s3": "2026-12-12", "s4": "2026-12-13", "s5": "2026-12-14", "s6": "2026-12-15", "s7": "2026-12-16", "status": "출하완료"}, {"id": 9, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M33 #3", "s1": "2026-12-10", "s2": "2026-12-11", "s3": "2026-12-12", "s4": "2026-12-13", "s5": "2026-12-14", "s6": "2026-12-15", "s7": "2026-12-16", "status": "출하완료"}, {"id": 10, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M33 #4", "s1": "2026-12-10", "s2": "2026-12-11", "s3": "2026-12-12", "s4": "2026-12-13", "s5": "2026-12-14", "s6": "2026-12-15", "s7": "2026-12-16", "status": "출하완료"}, {"id": 11, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M33 #5", "s1": "2026-12-10", "s2": "2026-12-11", "s3": "2026-12-12", "s4": "2026-12-13", "s5": "2026-12-14", "s6": "2026-12-15", "s7": "2026-12-16", "status": "출하완료"}, {"id": 12, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M33 #6", "s1": "2026-12-10", "s2": "2026-12-11", "s3": "2026-12-12", "s4": "2026-12-13", "s5": "2026-12-14", "s6": "2026-12-15", "s7": "2026-12-16", "status": "출하완료"}, {"id": 13, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M34 #1", "s1": "2026-12-10", "s2": "2026-12-11", "s3": "2026-12-12", "s4": "2026-12-13", "s5": "2026-12-14", "s6": "2026-12-15", "s7": "2026-12-16", "status": "출하완료"}, {"id": 14, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M34 #2", "s1": "2026-12-10", "s2": "2026-12-11", "s3": "2026-12-12", "s4": "2026-12-13", "s5": "2026-12-14", "s6": "2026-12-15", "s7": "2026-12-16", "status": "출하완료"}, {"id": 15, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M34 #3", "s1": "2026-12-10", "s2": "2026-12-11", "s3": "2026-12-12", "s4": "2026-12-13", "s5": "2026-12-14", "s6": "2026-12-15", "s7": "2026-12-16", "status": "출하완료"}, {"id": 16, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M34 #4", "s1": "2026-12-10", "s2": "2026-12-11", "s3": "2026-12-12", "s4": "2026-12-13", "s5": "2026-12-14", "s6": "2026-12-15", "s7": "2026-12-16", "status": "출하완료"}, {"id": 17, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M34 #5", "s1": "2026-12-10", "s2": "2026-12-11", "s3": "2026-12-12", "s4": "2026-12-13", "s5": "2026-12-14", "s6": "2026-12-15", "s7": "2026-12-16", "status": "출하완료"}, {"id": 18, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M34 #6", "s1": "2026-12-10", "s2": "2026-12-11", "s3": "2026-12-12", "s4": "2026-12-13", "s5": "2026-12-14", "s6": "2026-12-15", "s7": "2026-12-16", "status": "출하완료"}, {"id": 19, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M35 #1", "s1": "2026-12-10", "s2": "2026-12-11", "s3": "2026-12-12", "s4": "2026-12-13", "s5": "2026-12-14", "s6": "2026-12-15", "s7": "2026-12-16", "status": "출하완료"}, {"id": 20, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M35 #2", "s1": "2026-12-10", "s2": "2026-12-11", "s3": "2026-12-12", "s4": "2026-12-13", "s5": "2026-12-14", "s6": "2026-12-15", "s7": "2026-12-16", "status": "출하완료"}, {"id": 21, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M35 #3", "s1": "2026-12-10", "s2": "2026-12-11", "s3": "2026-12-12", "s4": "2026-12-13", "s5": "2026-12-14", "s6": "2026-12-15", "s7": "2026-12-16", "status": "출하완료"}, {"id": 22, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M35 #4", "s1": "2026-12-10", "s2": "2026-12-11", "s3": "2026-12-12", "s4": "2026-12-13", "s5": "2026-12-14", "s6": "2026-12-15", "s7": "2026-12-16", "status": "출하완료"}, {"id": 23, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M35 #5", "s1": "2026-12-10", "s2": "2026-12-11", "s3": "2026-12-12", "s4": "2026-12-13", "s5": "2026-12-14", "s6": "2026-12-15", "s7": "2026-12-16", "status": "출하완료"}, {"id": 24, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M35 #6", "s1": "2026-12-10", "s2": "2026-12-11", "s3": "2026-12-12", "s4": "2026-12-13", "s5": "2026-12-14", "s6": "2026-12-15", "s7": "2026-12-16", "status": "출하완료"}, {"id": 25, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M36 #1", "s1": "2026-12-10", "s2": "2026-12-11", "s3": "2026-12-12", "s4": "2026-12-13", "s5": "2026-12-14", "s6": "2026-12-15", "s7": "2026-12-16", "status": "출하완료"}, {"id": 26, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M36 #2", "s1": "2026-12-10", "s2": "2026-12-11", "s3": "2026-12-12", "s4": "2026-12-13", "s5": "2026-12-14", "s6": "2026-12-15", "s7": "2026-12-16", "status": "출하완료"}, {"id": 27, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M36 #3", "s1": "2026-12-10", "s2": "2026-12-11", "s3": "2026-12-12", "s4": "2026-12-13", "s5": "2026-12-14", "s6": "2026-12-15", "s7": "2026-12-16", "status": "출하완료"}, {"id": 28, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M36 #4", "s1": "2026-12-10", "s2": "2026-12-11", "s3": "2026-12-12", "s4": "2026-12-13", "s5": "2026-12-14", "s6": "2026-12-15", "s7": "2026-12-16", "status": "출하완료"}, {"id": 29, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M36 #5", "s1": "2026-12-10", "s2": "2026-12-11", "s3": "2026-12-12", "s4": "2026-12-13", "s5": "2026-12-14", "s6": "2026-12-15", "s7": "2026-12-16", "status": "출하완료"}, {"id": 30, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M36 #6", "s1": "2026-12-10", "s2": "2026-12-11", "s3": "2026-12-12", "s4": "2026-12-13", "s5": "2026-12-14", "s6": "2026-12-15", "s7": "2026-12-16", "status": "출하완료"}, {"id": 31, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M37 #1", "s1": "2026-12-10", "s2": "2026-12-11", "s3": "2026-12-12", "s4": "2026-12-13", "s5": "2026-12-14", "s6": "2026-12-15", "s7": "2026-12-16", "status": "출하완료"}, {"id": 32, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M37 #2", "s1": "2026-12-10", "s2": "2026-12-11", "s3": "2026-12-12", "s4": "2026-12-13", "s5": "2026-12-14", "s6": "2026-12-15", "s7": "2026-12-16", "status": "출하완료"}, {"id": 33, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M37 #3", "s1": "2026-12-10", "s2": "2026-12-11", "s3": "2026-12-12", "s4": "2026-12-13", "s5": "2026-12-14", "s6": "2026-12-15", "s7": "2026-12-16", "status": "출하완료"}, {"id": 34, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M37 #4", "s1": "2026-12-10", "s2": "2026-12-11", "s3": "2026-12-12", "s4": "2026-12-13", "s5": "2026-12-14", "s6": "2026-12-15", "s7": "2026-12-16", "status": "출하완료"}, {"id": 35, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M37 #5", "s1": "2026-12-10", "s2": "2026-12-11", "s3": "2026-12-12", "s4": "2026-12-13", "s5": "2026-12-14", "s6": "2026-12-15", "s7": "2026-12-16", "status": "출하완료"}, {"id": 36, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M37 #6", "s1": "2026-12-10", "s2": "2026-12-11", "s3": "2026-12-12", "s4": "2026-12-13", "s5": "2026-12-14", "s6": "2026-12-15", "s7": "2026-12-16", "status": "출하완료"}, {"id": 37, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M38 #1", "s1": "2026-12-10", "s2": "2026-12-11", "s3": "2026-12-12", "s4": "2026-12-13", "s5": "2026-12-14", "s6": "2026-12-15", "s7": "2026-12-16", "status": "출하완료"}, {"id": 38, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M38 #2", "s1": "2026-12-10", "s2": "2026-12-11", "s3": "2026-12-12", "s4": "2026-12-13", "s5": "2026-12-14", "s6": "2026-12-15", "s7": "2026-12-16", "status": "출하완료"}, {"id": 39, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M38 #3", "s1": "2026-12-10", "s2": "2026-12-11", "s3": "2026-12-12", "s4": "2026-12-13", "s5": "2026-12-14", "s6": "2026-12-15", "s7": "2026-12-16", "status": "출하완료"}, {"id": 40, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M38 #4", "s1": "2026-12-10", "s2": "2026-12-11", "s3": "2026-12-12", "s4": "2026-12-13", "s5": "2026-12-14", "s6": "2026-12-15", "s7": "2026-12-16", "status": "출하완료"}, {"id": 41, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M38 #5", "s1": "2026-12-10", "s2": "2026-12-11", "s3": "2026-12-12", "s4": "2026-12-13", "s5": "2026-12-14", "s6": "2026-12-15", "s7": "2026-12-16", "status": "출하완료"}, {"id": 42, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M38 #6", "s1": "2026-12-10", "s2": "2026-12-11", "s3": "2026-12-12", "s4": "2026-12-13", "s5": "2026-12-14", "s6": "2026-12-15", "s7": "2026-12-16", "status": "출하완료"}, {"id": 43, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M39 #1", "s1": "2026-12-10", "s2": "2026-12-11", "s3": "2026-12-12", "s4": "2026-12-13", "s5": "2026-12-14", "s6": "2026-12-15", "s7": "2026-12-16", "status": "출하완료"}, {"id": 44, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M39 #2", "s1": "2026-12-10", "s2": "2026-12-11", "s3": "2026-12-12", "s4": "2026-12-13", "s5": "2026-12-14", "s6": "2026-12-15", "s7": "2026-12-16", "status": "출하완료"}, {"id": 45, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M39 #3", "s1": "2026-12-10", "s2": "2026-12-11", "s3": "2026-12-12", "s4": "2026-12-13", "s5": "2026-12-14", "s6": "2026-12-15", "s7": "2026-12-16", "status": "출하완료"}, {"id": 46, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M39 #4", "s1": "2026-12-10", "s2": "2026-12-11", "s3": "2026-12-12", "s4": "2026-12-13", "s5": "2026-12-14", "s6": "2026-12-15", "s7": "2026-12-16", "status": "출하완료"}, {"id": 47, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M39 #5", "s1": "2026-12-10", "s2": "2026-12-11", "s3": "2026-12-12", "s4": "2026-12-13", "s5": "2026-12-14", "s6": "2026-12-15", "s7": "2026-12-16", "status": "출하완료"}, {"id": 48, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M39 #6", "s1": "2026-12-10", "s2": "2026-12-11", "s3": "2026-12-12", "s4": "2026-12-13", "s5": "2026-12-14", "s6": "2026-12-15", "s7": "2026-12-16", "status": "출하완료"}, {"id": 49, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M40 #1", "s1": "2026-12-10", "s2": "2026-12-11", "s3": "2026-12-12", "s4": "2026-12-13", "s5": "2026-12-14", "s6": "2026-12-15", "s7": "2026-12-16", "status": "출하완료"}, {"id": 50, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M40 #2", "s1": "2026-12-10", "s2": "2026-12-11", "s3": "2026-12-12", "s4": "2026-12-13", "s5": "2026-12-14", "s6": "2026-12-15", "s7": "2026-12-16", "status": "출하완료"}, {"id": 51, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M40 #3", "s1": "2026-12-10", "s2": "2026-12-11", "s3": "2026-12-12", "s4": "2026-12-13", "s5": "2026-12-14", "s6": "2026-12-15", "s7": "2026-12-16", "status": "출하완료"}, {"id": 52, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M40 #4", "s1": "2026-12-10", "s2": "2026-12-11", "s3": "2026-12-12", "s4": "2026-12-13", "s5": "2026-12-14", "s6": "2026-12-15", "s7": "2026-12-16", "status": "출하완료"}, {"id": 53, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M40 #5", "s1": "2026-12-10", "s2": "2026-12-11", "s3": "2026-12-12", "s4": "2026-12-13", "s5": "2026-12-14", "s6": "2026-12-15", "s7": "2026-12-16", "status": "출하완료"}, {"id": 54, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M40 #6", "s1": "2026-12-10", "s2": "2026-12-11", "s3": "2026-12-12", "s4": "2026-12-13", "s5": "2026-12-14", "s6": "2026-12-15", "s7": "2026-12-16", "status": "출하완료"}, {"id": 55, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M41 #1", "s1": "2026-12-18", "s2": "2026-12-19", "s3": "2026-12-20", "s4": "2026-12-21", "s5": "2026-12-22", "s6": "2026-12-23", "s7": "2026-12-24", "status": "출하완료"}, {"id": 56, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M41 #2", "s1": "2026-12-18", "s2": "2026-12-19", "s3": "2026-12-20", "s4": "2026-12-21", "s5": "2026-12-22", "s6": "2026-12-23", "s7": "2026-12-24", "status": "출하완료"}, {"id": 57, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M41 #3", "s1": "2026-12-18", "s2": "2026-12-19", "s3": "2026-12-20", "s4": "2026-12-21", "s5": "2026-12-22", "s6": "2026-12-23", "s7": "2026-12-24", "status": "출하완료"}, {"id": 58, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M41 #4", "s1": "2026-12-18", "s2": "2026-12-19", "s3": "2026-12-20", "s4": "2026-12-21", "s5": "2026-12-22", "s6": "2026-12-23", "s7": "2026-12-24", "status": "출하완료"}, {"id": 59, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M41 #5", "s1": "2026-12-18", "s2": "2026-12-19", "s3": "2026-12-20", "s4": "2026-12-21", "s5": "2026-12-22", "s6": "2026-12-23", "s7": "2026-12-30", "status": "출하대기"}, {"id": 60, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M41 #6", "s1": "2026-12-18", "s2": "2026-12-19", "s3": "2026-12-20", "s4": "2026-12-21", "s5": "2026-12-22", "s6": "2026-12-23", "s7": "2026-12-24", "status": "출하완료"}, {"id": 61, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M42 #1", "s1": "2026-12-24", "s2": "2026-12-25", "s3": "2026-12-26", "s4": "2026-12-27", "s5": "2026-12-29", "s6": "2026-12-30", "s7": "2026-12-31", "status": "조립진행"}, {"id": 62, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M42 #2", "s1": "2026-12-24", "s2": "2026-12-25", "s3": "2026-12-26", "s4": "2026-12-27", "s5": "2026-12-29", "s6": "2026-12-30", "s7": "2026-12-31", "status": "조립진행"}, {"id": 63, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M42 #3", "s1": "2026-12-24", "s2": "2026-12-25", "s3": "2026-12-26", "s4": "2026-12-27", "s5": "2026-12-29", "s6": "2026-12-30", "s7": "2026-12-31", "status": "조립진행"}, {"id": 64, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M42 #4", "s1": "2026-12-24", "s2": "2026-12-25", "s3": "2026-12-26", "s4": "2026-12-27", "s5": "2026-12-29", "s6": "2026-12-30", "s7": "2026-12-31", "status": "조립진행"}, {"id": 65, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M42 #5", "s1": "2026-12-24", "s2": "2026-12-25", "s3": "2026-12-26", "s4": "2026-12-27", "s5": "2026-12-29", "s6": "2026-12-30", "s7": "2026-12-31", "status": "조립진행"}, {"id": 66, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M42 #6", "s1": "2026-12-24", "s2": "2026-12-25", "s3": "2026-12-26", "s4": "2026-12-27", "s5": "2026-12-29", "s6": "2026-12-30", "s7": "2026-12-31", "status": "조립진행"}, {"id": 67, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M43 #1", "s1": "2026-12-26", "s2": "2026-12-27", "s3": "2026-12-28", "s4": "2026-12-29", "s5": "2026-12-30", "s6": "2026-12-31", "s7": "2027-01-01", "status": "도장검사완료 (조립12/30)"}, {"id": 68, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M43 #2", "s1": "2026-12-26", "s2": "2026-12-27", "s3": "2026-12-28", "s4": "2026-12-29", "s5": "2026-12-30", "s6": "2026-12-31", "s7": "2027-01-01", "status": "도장검사완료 (조립12/30)"}, {"id": 69, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M43 #3", "s1": "2026-12-26", "s2": "2026-12-27", "s3": "2026-12-28", "s4": "2026-12-29", "s5": "2026-12-30", "s6": "2026-12-31", "s7": "2027-01-01", "status": "도장검사완료 (조립12/30)"}, {"id": 70, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M43 #4", "s1": "2026-12-26", "s2": "2026-12-27", "s3": "2026-12-28", "s4": "2026-12-29", "s5": "2026-12-30", "s6": "2026-12-31", "s7": "2027-01-01", "status": "도장검사완료 (조립12/30)"}, {"id": 71, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M43 #5", "s1": "2026-12-26", "s2": "2026-12-27", "s3": "2026-12-28", "s4": "2026-12-29", "s5": "2026-12-30", "s6": "2026-12-31", "s7": "2027-01-01", "status": "도장검사완료 (조립12/30)"}, {"id": 72, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M43 #6", "s1": "2026-12-26", "s2": "2026-12-27", "s3": "2026-12-28", "s4": "2026-12-29", "s5": "2026-12-30", "s6": "2026-12-31", "s7": "2027-01-01", "status": "도장검사완료 (조립12/30)"}, {"id": 73, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M44 #1", "s1": "2026-12-27", "s2": "2026-12-28", "s3": "2026-12-29", "s4": "2026-12-30", "s5": "2026-12-31", "s6": "2027-01-01", "s7": "2027-01-02", "status": "도장검사진행 (조립12/31)"}, {"id": 74, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M44 #2", "s1": "2026-12-27", "s2": "2026-12-28", "s3": "2026-12-29", "s4": "2026-12-30", "s5": "2026-12-31", "s6": "2027-01-01", "s7": "2027-01-02", "status": "도장검사진행 (조립12/31)"}, {"id": 75, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M44 #3", "s1": "2026-12-27", "s2": "2026-12-28", "s3": "2026-12-29", "s4": "2026-12-30", "s5": "2026-12-31", "s6": "2027-01-01", "s7": "2027-01-02", "status": "도장검사진행 (조립12/31)"}, {"id": 76, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M44 #4", "s1": "2026-12-27", "s2": "2026-12-28", "s3": "2026-12-29", "s4": "2026-12-30", "s5": "2026-12-31", "s6": "2027-01-01", "s7": "2027-01-02", "status": "도장검사진행 (조립12/31)"}, {"id": 77, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M44 #5", "s1": "2026-12-27", "s2": "2026-12-28", "s3": "2026-12-29", "s4": "2026-12-30", "s5": "2026-12-31", "s6": "2027-01-01", "s7": "2027-01-02", "status": "도장검사진행 (조립12/31)"}, {"id": 78, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M44 #6", "s1": "2026-12-27", "s2": "2026-12-28", "s3": "2026-12-29", "s4": "2026-12-30", "s5": "2026-12-31", "s6": "2027-01-01", "s7": "2027-01-02", "status": "도장검사진행 (조립12/31)"}, {"id": 79, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M45 #1", "s1": "2026-12-28", "s2": "2026-12-29", "s3": "2026-12-30", "s4": "2027-01-05", "s5": "2027-01-06", "s6": "2027-01-07", "s7": "2027-01-08", "status": "도장진행 (조립01/06)"}, {"id": 80, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M45 #2", "s1": "2026-12-28", "s2": "2026-12-29", "s3": "2026-12-30", "s4": "2027-01-05", "s5": "2027-01-06", "s6": "2027-01-07", "s7": "2027-01-08", "status": "도장진행 (조립01/06)"}, {"id": 81, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M45 #3", "s1": "2026-12-28", "s2": "2026-12-29", "s3": "2026-12-30", "s4": "2027-01-05", "s5": "2027-01-06", "s6": "2027-01-07", "s7": "2027-01-08", "status": "도장진행 (조립01/06)"}, {"id": 82, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M45 #4", "s1": "2026-12-28", "s2": "2026-12-29", "s3": "2026-12-30", "s4": "2027-01-05", "s5": "2027-01-06", "s6": "2027-01-07", "s7": "2027-01-08", "status": "도장진행 (조립01/06)"}, {"id": 83, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M45 #5", "s1": "2026-12-28", "s2": "2026-12-29", "s3": "2026-12-30", "s4": "2027-01-05", "s5": "2027-01-06", "s6": "2027-01-07", "s7": "2027-01-08", "status": "도장진행 (조립01/06)"}, {"id": 84, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M45 #6", "s1": "2026-12-28", "s2": "2026-12-29", "s3": "2026-12-30", "s4": "2027-01-05", "s5": "2027-01-06", "s6": "2027-01-07", "s7": "2027-01-08", "status": "도장진행 (조립01/06)"}, {"id": 85, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M46 #1", "s1": "2026-12-29", "s2": "2026-12-30", "s3": "2027-01-06", "s4": "2027-01-07", "s5": "2027-01-08", "s6": "2027-01-09", "s7": "2027-01-10", "status": "제작검사진행 (조립01/08)"}, {"id": 86, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M46 #2", "s1": "2026-12-29", "s2": "2026-12-30", "s3": "2027-01-06", "s4": "2027-01-07", "s5": "2027-01-08", "s6": "2027-01-09", "s7": "2027-01-10", "status": "제작검사진행 (조립01/08)"}, {"id": 87, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M46 #3", "s1": "2026-12-29", "s2": "2026-12-30", "s3": "2027-01-06", "s4": "2027-01-07", "s5": "2027-01-08", "s6": "2027-01-09", "s7": "2027-01-10", "status": "제작검사진행 (조립01/08)"}, {"id": 88, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M46 #4", "s1": "2026-12-29", "s2": "2026-12-30", "s3": "2027-01-06", "s4": "2027-01-07", "s5": "2027-01-08", "s6": "2027-01-09", "s7": "2027-01-10", "status": "제작검사진행 (조립01/08)"}, {"id": 89, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M46 #5", "s1": "2026-12-29", "s2": "2026-12-30", "s3": "2027-01-06", "s4": "2027-01-07", "s5": "2027-01-08", "s6": "2027-01-09", "s7": "2027-01-10", "status": "제작검사진행 (조립01/08)"}, {"id": 90, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M46 #6", "s1": "2026-12-29", "s2": "2026-12-30", "s3": "2027-01-06", "s4": "2027-01-07", "s5": "2027-01-08", "s6": "2027-01-09", "s7": "2027-01-10", "status": "제작검사진행 (조립01/08)"}, {"id": 91, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M47 #1", "s1": "2026-12-28", "s2": "2026-12-30", "s3": "2027-01-07", "s4": "2027-01-08", "s5": "2027-01-09", "s6": "2027-01-10", "s7": "2027-01-11", "status": "제작완료(12/28) · 조립01/09"}, {"id": 92, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M47 #2", "s1": "2026-12-28", "s2": "2026-12-30", "s3": "2027-01-07", "s4": "2027-01-08", "s5": "2027-01-09", "s6": "2027-01-10", "s7": "2027-01-11", "status": "제작완료(12/28) · 조립01/09"}, {"id": 93, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M47 #3", "s1": "2026-12-28", "s2": "2026-12-30", "s3": "2027-01-07", "s4": "2027-01-08", "s5": "2027-01-09", "s6": "2027-01-10", "s7": "2027-01-11", "status": "제작완료(12/28) · 조립01/09"}, {"id": 94, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M47 #4", "s1": "2026-12-28", "s2": "2026-12-30", "s3": "2027-01-07", "s4": "2027-01-08", "s5": "2027-01-09", "s6": "2027-01-10", "s7": "2027-01-11", "status": "제작완료(12/28) · 조립01/09"}, {"id": 95, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M47 #5", "s1": "2026-12-28", "s2": "2026-12-30", "s3": "2027-01-07", "s4": "2027-01-08", "s5": "2027-01-09", "s6": "2027-01-10", "s7": "2027-01-11", "status": "제작완료(12/28) · 조립01/09"}, {"id": 96, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M47 #6", "s1": "2026-12-28", "s2": "2026-12-30", "s3": "2027-01-07", "s4": "2027-01-08", "s5": "2027-01-09", "s6": "2027-01-10", "s7": "2027-01-11", "status": "제작완료(12/28) · 조립01/09"}, {"id": 97, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M48 #1", "s1": "2026-12-29", "s2": "2026-12-31", "s3": "2027-01-08", "s4": "2027-01-09", "s5": "2027-01-10", "s6": "2027-01-11", "s7": "2027-01-12", "status": "제작완료(12/29) · 조립01/10"}, {"id": 98, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M48 #2", "s1": "2026-12-29", "s2": "2026-12-31", "s3": "2027-01-08", "s4": "2027-01-09", "s5": "2027-01-10", "s6": "2027-01-11", "s7": "2027-01-12", "status": "제작완료(12/29) · 조립01/10"}, {"id": 99, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M48 #3", "s1": "2026-12-29", "s2": "2026-12-31", "s3": "2027-01-08", "s4": "2027-01-09", "s5": "2027-01-10", "s6": "2027-01-11", "s7": "2027-01-12", "status": "제작완료(12/29) · 조립01/10"}, {"id": 100, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M48 #4", "s1": "2026-12-29", "s2": "2026-12-31", "s3": "2027-01-08", "s4": "2027-01-09", "s5": "2027-01-10", "s6": "2027-01-11", "s7": "2027-01-12", "status": "제작완료(12/29) · 조립01/10"}, {"id": 101, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M48 #5", "s1": "2026-12-29", "s2": "2026-12-31", "s3": "2027-01-08", "s4": "2027-01-09", "s5": "2027-01-10", "s6": "2027-01-11", "s7": "2027-01-12", "status": "제작완료(12/29) · 조립01/10"}, {"id": 102, "category": "OSC", "sub": "OSC 3층 분절모듈(에이스펙)", "item": "M48 #6", "s1": "2026-12-29", "s2": "2026-12-31", "s3": "2027-01-08", "s4": "2027-01-09", "s5": "2027-01-10", "s6": "2027-01-11", "s7": "2027-01-12", "status": "제작완료(12/29) · 조립01/10"}, {"id": 103, "category": "PCW", "sub": "PCW 1공구", "item": "특수형강 메인프레임", "s1": "2026-12-25", "s2": "2026-12-26", "s3": "2026-12-27", "s4": "2026-12-28", "s5": "2026-12-29", "s6": "2026-12-30", "s7": "2026-12-31", "status": "조립검사중"}, {"id": 104, "category": "복합동", "sub": "복합동 A구역", "item": "대형 트러스 모듈", "s1": "2026-12-26", "s2": "2026-12-27", "s3": "2026-12-28", "s4": "2026-12-29", "s5": "2026-12-30", "s6": "2026-12-31", "s7": "2027-01-01", "status": "조립중"}, {"id": 105, "category": "SK울산", "sub": "SK울산 파이프랙", "item": "PR-01 유닛", "s1": "2026-12-27", "s2": "2026-12-28", "s3": "2026-12-29", "s4": "2026-12-30", "s5": "2026-12-31", "s6": "2027-01-01", "s7": "2027-01-02", "status": "도장검사진행"}, {"id": 106, "category": "KC배관제작", "sub": "KC 배관 스풀", "item": "고압배관 라인 #1", "s1": "2026-12-22", "s2": "2026-12-23", "s3": "2026-12-24", "s4": "2026-12-25", "s5": "2026-12-26", "s6": "2026-12-27", "s7": "2026-12-28", "status": "출하완료"}];
-
-    function buildInitialData() {
-      return JSON.parse(JSON.stringify(DEFAULT_SCHEDULE_DATA));
-    }
-
-    var scheduleData = null;
+    var scheduleData = [];
     try {
-      var saved = localStorage.getItem(STORAGE_KEY);
-      scheduleData = saved ? JSON.parse(saved) : buildInitialData();
-    } catch (e) {
-      scheduleData = buildInitialData();
+      var cached = localStorage.getItem(STORAGE_KEY);
+      if (cached) scheduleData = JSON.parse(cached);
+    } catch (e) { scheduleData = []; }
+
+    function setDbStatus(txt, cls) {
+      var el = document.getElementById("db-badge");
+      if (el) { el.textContent = txt; el.className = "badge " + cls; }
     }
 
-    function saveData() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(scheduleData));
-      } catch (e) {}
-      renderAll();
+    function sbHeaders(prefer) {
+      var h = {
+        "apikey": SB_ANON_KEY,
+        "Authorization": "Bearer " + SB_ANON_KEY,
+        "Content-Type": "application/json"
+      };
+      if (prefer) h["Prefer"] = prefer;
+      return h;
     }
 
-    function resetToDefaultData() {
-      if (!checkAdminPermission()) return;
-      if (confirm("현재 브라우저의 임시 데이터를 초기화하고 최신 에이스펙 M32~M48(Rev0) 기본 일정으로 복원하시겠습니까?")) {
-        scheduleData = buildInitialData();
-        saveData();
-      }
+    function fetchFromSupabase(manual) {
+      if (isEditing && !manual) return;
+      fetch(SB_BASE_URL + "?select=*&order=id.asc", { headers: sbHeaders() })
+        .then(function(res) {
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          return res.json();
+        })
+        .then(function(rows) {
+          if (Array.isArray(rows)) {
+            if (rows.length > 0 || scheduleData.length === 0) {
+              scheduleData = rows;
+              saveLocalCache();
+              renderAll();
+            }
+            setDbStatus("Supabase 실시간 연동중 (" + scheduleData.length + "건)", "b-admin");
+          }
+        })
+        .catch(function() {
+          setDbStatus("로컬 캐시 모드 (DB 테이블 확인 필요)", "b-err");
+        });
+    }
+
+    function upsertToSupabase(items) {
+      var payload = items.map(function(r) {
+        return {
+          id: String(r.id), category: r.category, sub: r.sub, item: r.item,
+          s1: r.s1 || "", s2: r.s2 || "", s3: r.s3 || "", s4: r.s4 || "",
+          s5: r.s5 || "", s6: r.s6 || "", s7: r.s7 || "",
+          status: r.status || "예정", qty: r.qty || "-", team: r.team || "-"
+        };
+      });
+      return fetch(SB_BASE_URL, {
+        method: "POST",
+        headers: sbHeaders("resolution=merge-duplicates"),
+        body: JSON.stringify(payload)
+      }).then(function(res) {
+        if (!res.ok) throw new Error("DB 저장 실패 (" + res.status + ")");
+        setDbStatus("Supabase 동기화 완료 (" + scheduleData.length + "건)", "b-admin");
+      }).catch(function() {
+        setDbStatus("로컬 저장됨 (DB 동기화 실패)", "b-err");
+      });
+    }
+
+    function deleteFromSupabase(id) {
+      return fetch(SB_BASE_URL + "?id=eq." + encodeURIComponent(String(id)), {
+        method: "DELETE",
+        headers: sbHeaders()
+      }).catch(function() {});
+    }
+
+    function clearAllSupabase() {
+      return fetch(SB_BASE_URL + "?id=neq.none_empty", {
+        method: "DELETE",
+        headers: sbHeaders()
+      }).catch(function() {});
+    }
+
+    function saveLocalCache() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(scheduleData)); } catch (e) {}
+    }
+
+    function getNextRev() { return Number(localStorage.getItem(REV_KEY) || 11); }
+    function updateRevBtn() {
+      var btn = document.getElementById("btn-export");
+      if (btn) btn.textContent = "일정 내보내기 (Rev" + getNextRev() + ")";
     }
 
     function setDailyCookie(name, value) {
@@ -476,558 +306,378 @@
       var midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59);
       document.cookie = name + "=" + value + "; expires=" + midnight.toUTCString() + "; path=/";
     }
-
     function getCookie(name) {
-      var match = document.cookie.match(new RegExp("(^| )" + name + "=([^;]+)"));
-      return match ? match[2] : null;
+      var m = document.cookie.match(new RegExp("(^| )" + name + "=([^;]+)"));
+      return m ? m[2] : null;
     }
-
-    function isAdmin() {
-      return getCookie("admin_auth") === "true";
-    }
-
+    function isAdmin() { return getCookie("admin_auth_9912") === "true"; }
     function handleAdminAuth() {
-      if (isAdmin()) {
-        alert("오늘 자정까지 이미 관리자 권한이 유지되고 있습니다.");
-        return;
-      }
-      var pw = prompt("자료 수정을 위한 관리자 비밀번호를 입력하세요");
+      if (isAdmin()) { alert("오늘 자정까지 이미 관리자 권한이 유지되고 있습니다."); return; }
+      var pw = prompt("관리자 비밀번호를 입력하세요:");
       if (pw === ADMIN_PASSWORD) {
-        setDailyCookie("admin_auth", "true");
+        setDailyCookie("admin_auth_9912", "true");
         updateAuthUI();
-        alert("인증되었습니다. 오늘 하루 동안 비밀번호 재입력 없이 수정 가능합니다.");
-      } else if (pw !== null) {
-        alert("비밀번호가 일치하지 않습니다.");
-      }
+        alert("인증되었습니다. 오늘 하루 동안 비밀번호 재입력 없이 추가/수정/삭제가 가능합니다.");
+      } else if (pw !== null) { alert("비밀번호가 일치하지 않습니다."); }
     }
-
     function checkAdminPermission() {
       if (isAdmin()) return true;
-      var pw = prompt("수정 권한이 필요합니다. 관리자 비밀번호를 입력하세요 (기본값: 1234):");
-      if (pw === ADMIN_PASSWORD) {
-        setDailyCookie("admin_auth", "true");
-        updateAuthUI();
-        return true;
-      }
-      alert("비밀번호가 올바르지 않아 수정할 수 없습니다.");
+      var pw = prompt("수정 권한이 필요합니다. 관리자 비밀번호를 입력하세요:");
+      if (pw === ADMIN_PASSWORD) { setDailyCookie("admin_auth_9912", "true"); updateAuthUI(); return true; }
+      alert("비밀번호가 올바르지 않아 작업할 수 없습니다.");
       return false;
     }
-
     function updateAuthUI() {
-      var badge = document.getElementById("auth-badge");
-      var btn = document.getElementById("btn-auth");
       if (isAdmin()) {
-        badge.textContent = "관리자 모드 (당일 유지)";
-        badge.className = "badge badge-admin";
-        btn.textContent = "인증 완료";
+        document.getElementById("auth-badge").textContent = "관리자 모드 (당일 유지)";
+        document.getElementById("auth-badge").className = "badge b-admin";
+        document.getElementById("btn-auth").textContent = "인증 완료";
       }
     }
 
     function addDays(dateStr, days) {
-      var parts = dateStr.split("-");
-      if (parts.length !== 3) return dateStr;
-      var d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      var p = String(dateStr).split("-");
+      if (p.length !== 3) return dateStr;
+      var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
       if (isNaN(d.getTime())) return dateStr;
       d.setDate(d.getDate() + days);
-      var yyyy = d.getFullYear();
-      var mm = String(d.getMonth() + 1).padStart(2, "0");
-      var dd = String(d.getDate()).padStart(2, "0");
-      return yyyy + "-" + mm + "-" + dd;
+      return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
     }
-
-    function calculateBackwardStages(shipDate) {
-      return {
-        s1: addDays(shipDate, -6),
-        s2: addDays(shipDate, -5),
-        s3: addDays(shipDate, -4),
-        s4: addDays(shipDate, -3),
-        s5: addDays(shipDate, -2),
-        s6: addDays(shipDate, -1),
-        s7: shipDate
-      };
+    function calcBack(s7) {
+      return { s1: addDays(s7,-6), s2: addDays(s7,-5), s3: addDays(s7,-4), s4: addDays(s7,-3), s5: addDays(s7,-2), s6: addDays(s7,-1), s7: s7 };
     }
-
-    function normalizeExcelDate(val) {
-      if (val === null || val === undefined || val === "") return "";
-      if (typeof val === "number") {
-        var utcDays = Math.floor(val - 25569);
-        var utcValue = utcDays * 86400;
-        var dateInfo = new Date(utcValue * 1000);
-        if (!isNaN(dateInfo.getTime())) {
-          var y = dateInfo.getUTCFullYear();
-          var m = String(dateInfo.getUTCMonth() + 1).padStart(2, "0");
-          var d = String(dateInfo.getUTCDate()).padStart(2, "0");
-          return y + "-" + m + "-" + d;
-        }
-      }
-      var s = String(val).trim().replace(/\./g, "-").replace(/\//g, "-");
-      var match = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
-      if (match) {
-        return match[1] + "-" + match[2].padStart(2, "0") + "-" + match[3].padStart(2, "0");
-      }
-      return s;
+    function normDate(v) {
+      if (!v) return "";
+      var s = String(v).trim().replace(/\./g, "-").replace(/\//g, "-");
+      var m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+      return m ? (m[1] + "-" + m[2].padStart(2, "0") + "-" + m[3].padStart(2, "0")) : s;
     }
-
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+    function esc(s) {
+      return String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
     }
 
     function renderCategoryTree() {
-      var container = document.getElementById("category-tree");
-      var dynamicCats = CATEGORIES.slice();
-      for (var k = 0; k < scheduleData.length; k++) {
-        var cName = scheduleData[k].category;
-        if (cName && dynamicCats.indexOf(cName) === -1) {
-          dynamicCats.push(cName);
-        }
+      var cats = CATEGORIES.slice();
+      for (var i = 0; i < scheduleData.length; i++) {
+        if (scheduleData[i].category && cats.indexOf(scheduleData[i].category) === -1) cats.push(scheduleData[i].category);
       }
-
       var html = "";
-      for (var i = 0; i < dynamicCats.length; i++) {
-        var cat = dynamicCats[i];
-        var count = 0;
-        if (cat === "전체") {
-          count = scheduleData.length;
-        } else {
-          for (var j = 0; j < scheduleData.length; j++) {
-            if (scheduleData[j].category === cat) count++;
-          }
-        }
-        var activeClass = (selectedCategory === cat) ? " active" : "";
-        html += '<div onclick="selectCategory(\'' + escapeHtml(cat) + '\')" class="cat-box' + activeClass + '">' +
-                '<span>' + escapeHtml(cat) + '</span>' +
-                '<span class="cat-count">' + count + '건</span>' +
-                '</div>';
+      for (var j = 0; j < cats.length; j++) {
+        var c = cats[j], cnt = 0;
+        for (var k = 0; k < scheduleData.length; k++) if (c === "전체" || scheduleData[k].category === c) cnt++;
+        html += '<div onclick="selectCategory(\'' + esc(c) + '\')" class="cat-box' + (selectedCategory === c ? ' active' : '') + '"><span>' + esc(c) + '</span><span class="cat-cnt">' + cnt + '건</span></div>';
       }
-      container.innerHTML = html;
+      document.getElementById("category-tree").innerHTML = html;
     }
-
-    function selectCategory(cat) {
-      selectedCategory = cat;
-      document.getElementById("current-cat-label").textContent = "(" + cat + ")";
+    function selectCategory(c) {
+      selectedCategory = c;
+      document.getElementById("current-cat-label").textContent = "(" + c + ")";
       renderAll();
     }
-
-    function getStatusClass(status) {
-      if (status.indexOf("출하완료") !== -1) return "status-done";
-      if (status.indexOf("진행") !== -1 || status.indexOf("완료") !== -1 || status.indexOf("중") !== -1) return "status-ing";
-      return "status-plan";
+    function stClass(st) {
+      var s = String(st || "");
+      if (s.indexOf("출하완료") !== -1 || s.indexOf("입고완료") !== -1 || s.indexOf("반입완료") !== -1) return "st-done";
+      if (s.indexOf("진행") !== -1 || s.indexOf("완료") !== -1 || s.indexOf("중") !== -1) return "st-ing";
+      return "st-plan";
     }
 
     function renderTable() {
-      var tbody = document.getElementById("schedule-tbody");
-      var searchEl = document.getElementById("search-input");
-      var keyword = searchEl ? searchEl.value.toLowerCase().trim() : "";
-
-      var filtered = [];
+      var kw = (document.getElementById("search-input").value || "").toLowerCase().trim();
+      var html = "", cnt = 0;
       for (var i = 0; i < scheduleData.length; i++) {
-        var d = scheduleData[i];
-        var matchCat = (selectedCategory === "전체" || d.category === selectedCategory);
-        var matchKey = (!keyword ||
-          d.sub.toLowerCase().indexOf(keyword) !== -1 ||
-          d.item.toLowerCase().indexOf(keyword) !== -1 ||
-          d.status.toLowerCase().indexOf(keyword) !== -1);
-        if (matchCat && matchKey) {
-          filtered.push(d);
-        }
-      }
-
-      if (filtered.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="12" style="padding:24px;color:#94a3b8;">일치하는 공정 데이터가 없습니다.</td></tr>';
-        return;
-      }
-
-      var html = "";
-      for (var k = 0; k < filtered.length; k++) {
-        var r = filtered[k];
+        var r = scheduleData[i];
+        if (selectedCategory !== "전체" && r.category !== selectedCategory) continue;
+        if (kw && (r.sub + " " + r.item + " " + r.status + " " + (r.team || "")).toLowerCase().indexOf(kw) === -1) continue;
+        cnt++;
+        var rid = esc(r.id);
         html += '<tr>' +
-          '<td><strong>' + escapeHtml(r.category) + '</strong></td>' +
-          '<td class="text-left editable-cell" onclick="editCell(this,' + r.id + ',\'sub\',\'text\')">' + escapeHtml(r.sub) + '</td>' +
-          '<td class="text-left editable-cell" onclick="editCell(this,' + r.id + ',\'item\',\'text\')">' + escapeHtml(r.item) + '</td>' +
-          '<td class="editable-cell" onclick="editCell(this,' + r.id + ',\'s1\',\'date\')">' + escapeHtml(r.s1) + '</td>' +
-          '<td class="editable-cell" onclick="editCell(this,' + r.id + ',\'s2\',\'date\')">' + escapeHtml(r.s2) + '</td>' +
-          '<td class="editable-cell" onclick="editCell(this,' + r.id + ',\'s3\',\'date\')">' + escapeHtml(r.s3) + '</td>' +
-          '<td class="editable-cell" onclick="editCell(this,' + r.id + ',\'s4\',\'date\')">' + escapeHtml(r.s4) + '</td>' +
-          '<td class="editable-cell" onclick="editCell(this,' + r.id + ',\'s5\',\'date\')">' + escapeHtml(r.s5) + '</td>' +
-          '<td class="editable-cell" onclick="editCell(this,' + r.id + ',\'s6\',\'date\')">' + escapeHtml(r.s6) + '</td>' +
-          '<td class="editable-cell" style="font-weight:700;" onclick="editCell(this,' + r.id + ',\'s7\',\'date\')">' + escapeHtml(r.s7) + '</td>' +
-          '<td class="editable-cell ' + getStatusClass(r.status) + '" onclick="editCell(this,' + r.id + ',\'status\',\'text\')">' + escapeHtml(r.status) + '</td>' +
-          '<td class="no-print"><button type="button" class="btn-del" onclick="deleteRow(' + r.id + ')">삭제</button></td>' +
-          '</tr>';
+          '<td><strong>' + esc(r.category) + '</strong></td>' +
+          '<td class="tl edit" onclick="editCell(this,\'' + rid + '\',\'sub\',\'text\')">' + esc(r.sub) + '</td>' +
+          '<td class="tl edit" onclick="editCell(this,\'' + rid + '\',\'item\',\'text\')">' + esc(r.item) + '</td>' +
+          '<td class="edit" onclick="editCell(this,\'' + rid + '\',\'s1\',\'date\')">' + esc(r.s1) + '</td>' +
+          '<td class="edit" onclick="editCell(this,\'' + rid + '\',\'s2\',\'date\')">' + esc(r.s2) + '</td>' +
+          '<td class="edit" onclick="editCell(this,\'' + rid + '\',\'s3\',\'date\')">' + esc(r.s3) + '</td>' +
+          '<td class="edit" onclick="editCell(this,\'' + rid + '\',\'s4\',\'date\')">' + esc(r.s4) + '</td>' +
+          '<td class="edit" onclick="editCell(this,\'' + rid + '\',\'s5\',\'date\')">' + esc(r.s5) + '</td>' +
+          '<td class="edit" onclick="editCell(this,\'' + rid + '\',\'s6\',\'date\')">' + esc(r.s6) + '</td>' +
+          '<td class="edit" style="font-weight:700;" onclick="editCell(this,\'' + rid + '\',\'s7\',\'date\')">' + esc(r.s7) + '</td>' +
+          '<td class="edit ' + stClass(r.status) + '" onclick="editCell(this,\'' + rid + '\',\'status\',\'text\')">' + esc(r.status) + '</td>' +
+          '<td class="edit" onclick="editCell(this,\'' + rid + '\',\'qty\',\'text\')">' + esc(r.qty || "-") + '</td>' +
+          '<td class="edit" onclick="editCell(this,\'' + rid + '\',\'team\',\'text\')">' + esc(r.team || "-") + '</td>' +
+          '<td class="no-print"><button type="button" class="btn-del" onclick="deleteRow(\'' + rid + '\')">삭제</button></td></tr>';
       }
-      tbody.innerHTML = html;
+      document.getElementById("schedule-tbody").innerHTML = cnt ? html : '<tr><td colspan="14" style="padding:24px;color:#94a3b8;">데이터가 없습니다. 상단의 [일정 가져오기(Import)] 버튼으로 CSV/엑셀 일정을 업로드해 주세요.</td></tr>';
     }
 
     function editCell(td, id, field, type) {
-      if (td.querySelector("input")) return;
-      if (!checkAdminPermission()) return;
-
+      if (td.querySelector("input") || !checkAdminPermission()) return;
       var row = null;
-      for (var i = 0; i < scheduleData.length; i++) {
-        if (scheduleData[i].id === id) {
-          row = scheduleData[i];
-          break;
-        }
-      }
-      if (!row) return;
+for (var i = 0; i < scheduleData.length; i++) if (String(scheduleData[i].id) === String(id)) { row = scheduleData[i]; break; }
+if (!row) return;
+isEditing = true;
+var oldVal = row[field] || "";
+var inp = document.createElement("input");
+inp.type = type; inp.value = oldVal;
+td.innerHTML = ""; td.appendChild(inp); inp.focus();
+var done = false;
+function commit() {
+if (done) return; done = true; isEditing = false;
+var nv = inp.value.trim() || oldVal;
+row[field] = nv;
+if (field === "s7" && nv !== oldVal && confirm("출하일이 변경되었습니다. 이전 6단계(제작~조립검사)를 1일 간격으로 자동 역산할까요?")) {
+var b = calcBack(nv);
+row.s1 = b.s1; row.s2 = b.s2; row.s3 = b.s3; row.s4 = b.s4; row.s5 = b.s5; row.s6 = b.s6;
+}
+saveLocalCache();
+renderAll();
+upsertToSupabase([row]);
+}
+inp.addEventListener("blur", commit);
+inp.addEventListener("keydown", function(e) {
+if (e.key === "Enter") commit();
+if (e.key === "Escape") { done = true; isEditing = false; renderTable(); }
+});
+}
+function toggleGroupMode() {
+calGroupMode = !calGroupMode;
+var btn = document.getElementById("btn-group-mode");
+btn.textContent = "묶음표기: " + (calGroupMode ? "ON" : "OFF");
+btn.className = "btn btn-out" + (calGroupMode ? " on" : "");
+renderCalendar();
+}
+function toggleExpandCal() {
+calExpanded = !calExpanded;
+var btn = document.getElementById("btn-expand-cal");
+btn.textContent = "칸 확대: " + (calExpanded ? "ON" : "OFF");
+btn.className = "btn btn-out" + (calExpanded ? " on" : "");
+renderCalendar();
+}
+function renderCalendar() {
+document.getElementById("calendar-month-label").textContent = currentYear + "년 " + (currentMonth + 1) + "월";
+var firstDay = new Date(currentYear, currentMonth, 1).getDay();
+var lastDate = new Date(currentYear, currentMonth + 1, 0).getDate();
+var mm = String(currentMonth + 1).padStart(2, "0");
+var html = "";
+for (var e = 0; e < firstDay; e++) html += '';
+for (var d = 1; d <= lastDate; d++) {
+var dateStr = currentYear + "-" + mm + "-" + String(d).padStart(2, "0");
+var raw = [];
+for (var i = 0; i < scheduleData.length; i++) {
+var it = scheduleData[i];
+if (selectedCategory !== "전체" && it.category !== selectedCategory) continue;
+if (it.s1 === dateStr) raw.push({ st: "제작", cls: "ev-b", name: it.item });
+if (it.s3 === dateStr) raw.push({ st: "도장", cls: "ev-a", name: it.item });
+if (it.s5 === dateStr) raw.push({ st: "조립", cls: "ev-p", name: it.item });
+if (it.s7 === dateStr) raw.push({ st: "출하", cls: "ev-g", name: it.item });
+}
+var displayList = [];
+if (!calGroupMode) {
+for (var r = 0; r < raw.length; r++) displayList.push({ cls: raw[r].cls, txt: "[" + raw[r].st + "] " + raw[r].name });
+} else {
+var grpMap = {}, grpOrder = [];
+for (var g = 0; g < raw.length; g++) {
+var ev = raw[g];
+var base = ev.name.replace(/\s*#\d+$/, "");
+var key = ev.st + "|" + base;
+if (!grpMap[key]) { grpMap[key] = { st: ev.st, cls: ev.cls, base: base, units: [], full: ev.name }; grpOrder.push(key); }
+var um = ev.name.match(/#(\d+)$/);
+if (um) grpMap[key].units.push(um[1]);
+}
+for (var o = 0; o < grpOrder.length; o++) {
+var obj = grpMap[grpOrder[o]];
+var label = obj.units.length > 1 ? (obj.base + "(#" + obj.units.join(",") + ")") : obj.full;
+displayList.push({ cls: obj.cls, txt: "[" + obj.st + "] " + label });
+}
+}
+var evHtml = "";
+for (var x = 0; x < displayList.length; x++) {
+evHtml += '' + esc(displayList[x].txt) + '';
+}
+html += '' +
+'' + d + '' +
+(raw.length ? '' + raw.length + '건' : '') + '' +
+'' + evHtml + '';
+}
+document.getElementById("calendar-grid").innerHTML = html;
+}
+function changeMonth(delta) {
+currentMonth += delta;
+if (currentMonth < 0) { currentMonth = 11; currentYear--; }
+if (currentMonth > 11) { currentMonth = 0; currentYear++; }
+renderCalendar();
+}
+function openAddModal() {
+if (!checkAdminPermission()) return;
+var t = new Date();
+document.getElementById("new-ship-date").value = t.getFullYear() + "-" + String(t.getMonth() + 1).padStart(2, "0") + "-" + String(t.getDate()).padStart(2, "0");
+document.getElementById("add-modal").classList.add("open");
+}
+function closeAddModal() { document.getElementById("add-modal").classList.remove("open"); }
+function addNewRow() {
+var cat = document.getElementById("new-cat").value;
+var sub = document.getElementById("new-sub").value.trim();
+var item = document.getElementById("new-item").value.trim();
+var s7 = document.getElementById("new-ship-date").value;
+if (!sub || !item || !s7) { alert("필수 항목을 모두 입력하세요."); return; }
+var b = calcBack(s7);
+var newRow = {
+id: "R" + Date.now(), category: cat, sub: sub, item: item,
+s1: b.s1, s2: b.s2, s3: b.s3, s4: b.s4, s5: b.s5, s6: b.s6, s7: s7,
+status: "예정", qty: document.getElementById("new-qty").value.trim() || "-",
+team: document.getElementById("new-team").value.trim() || "-"
+};
+scheduleData.push(newRow);
+closeAddModal();
+saveLocalCache();
+renderAll();
+upsertToSupabase([newRow]);
+}
+function deleteRow(id) {
+if (!checkAdminPermission() || !confirm("해당 공정 항목을 삭제하시겠습니까?")) return;
+scheduleData = scheduleData.filter(function(r) { return String(r.id) !== String(id); });
+saveLocalCache();
+renderAll();
+deleteFromSupabase(id);
+}
+function openImportModal() {
+if (!checkAdminPermission()) return;
+document.getElementById("csv-file-input").value = "";
+document.getElementById("paste-area").value = "";
+document.getElementById("import-modal").classList.add("open");
+}
+function closeImportModal() { document.getElementById("import-modal").classList.remove("open"); }
+function parseDelimitedText(text) {
+var sep = text.indexOf("\t") !== -1 ? "\t" : ",";
+var rows = [];
+var cur = [], val = "", inQuotes = false;
+for (var i = 0; i < text.length; i++) {
+var ch = text[i];
+if (inQuotes) {
+if (ch === '"' && text[i + 1] === '"') { val += '"'; i++; }
+else if (ch === '"') { inQuotes = false; }
+else { val += ch; }
+} else {
+if (ch === '"') { inQuotes = true; }
+else if (ch === sep) { cur.push(val); val = ""; }
+else if (ch === "\n" || ch === "\r") {
+if (ch === "\r" && text[i + 1] === "\n") i++;
+cur.push(val); rows.push(cur); cur = []; val = "";
+} else { val += ch; }
+}
+}
+if (val !== "" || cur.length > 0) { cur.push(val); rows.push(cur); }
+return rows;
+}
+function applyImportedText(rawText, mode) {
+var aoa = parseDelimitedText(rawText.replace(/^\uFEFF/, ""));
+var hdrIdx = -1;
+for (var h = 0; h < Math.min(aoa.length, 10); h++) {
+var line = aoa[h].join("|");
+if (line.indexOf("대분류") !== -1 && line.indexOf("세부항목") !== -1) { hdrIdx = h; break; }
+}
+if (hdrIdx === -1) { alert("헤더(대분류, 중분류, 세부항목)를 찾을 수 없습니다."); return; }
+var hdr = aoa[hdrIdx].map(function(v) { return String(v).trim(); });
+var parsed = [], ts = Date.now();
+for (var i = hdrIdx + 1; i < aoa.length; i++) {
+var arr = aoa[i], obj = {};
+for (var c = 0; c < hdr.length; c++) obj[hdr[c]] = arr[c] || "";
+var cat = String(obj["대분류"] || "").trim();
+var sub = String(obj["중분류"] || "").trim();
+var item = String(obj["세부항목"] || "").trim();
+if (!cat || !item) continue;
+var s7 = normDate(obj["7.출하"] || obj["출하"]);
+var s1 = normDate(obj["1.제작"] || obj["제작"]);
+var s2 = normDate(obj["2.제작검사"] || obj["제작검사"]);
+var s3 = normDate(obj["3.도장"] || obj["도장"]);
+var s4 = normDate(obj["4.도장검사"] || obj["도장검사"]);
+var s5 = normDate(obj["5.조립"] || obj["조립"]);
+var s6 = normDate(obj["6.조립검사"] || obj["조립검사"]);
+if (s7 && s7 !== "-" && (!s1 || !s2 || !s3 || !s4 || !s5 || !s6)) {
+var bk = calcBack(s7);
+s1 = s1 || bk.s1; s2 = s2 || bk.s2; s3 = s3 || bk.s3; s4 = s4 || bk.s4; s5 = s5 || bk.s5; s6 = s6 || bk.s6;
+}
+parsed.push({
+id: "S" + String(ts + i), category: cat, sub: sub || "-", item: item,
+s1: s1, s2: s2, s3: s3, s4: s4, s5: s5, s6: s6, s7: s7,
+status: String(obj["진행상태"] || "예정").trim(),
+qty: String(obj["물량"] || "-").trim(),
+team: String(obj["담당/조립팀"] || "-").trim()
+});
+}
+if (!parsed.length) { alert("가져올 유효 데이터가 없습니다."); return; }
+if (mode === "replace") {
+scheduleData = parsed;
+closeImportModal();
+saveLocalCache();
+renderAll();
+clearAllSupabase().then(function() { return upsertToSupabase(scheduleData); });
+alert("총 " + parsed.length + "건으로 전체 교체 및 DB 동기화를 시작합니다.");
+} else {
+var upd = 0, add = 0, toSync = [];
+for (var p = 0; p < parsed.length; p++) {
+var inc = parsed[p], idx = -1;
+for (var k = 0; k < scheduleData.length; k++) {
+if (scheduleData[k].category === inc.category && scheduleData[k].sub === inc.sub && scheduleData[k].item === inc.item) { idx = k; break; }
+}
+if (idx !== -1) { inc.id = scheduleData[idx].id; scheduleData[idx] = inc; upd++; toSync.push(inc); }
+else { scheduleData.push(inc); add++; toSync.push(inc); }
+}
+closeImportModal();
+saveLocalCache();
+renderAll();
+upsertToSupabase(toSync);
+alert("동기화 완료! (업데이트: " + upd + "건, 신규 추가: " + add + "건)");
+}
+}
+function processDataImport() {
+var mode = "upsert";
+var radios = document.getElementsByName("import-mode");
+for (var r = 0; r < radios.length; r++) if (radios[r].checked) mode = radios[r].value;
+var pasted = document.getElementById("paste-area").value.trim();
+var fi = document.getElementById("csv-file-input");
+if (pasted) {
+applyImportedText(pasted, mode);
+} else if (fi.files && fi.files.length > 0) {
+var reader = new FileReader();
+reader.onload = function(e) { applyImportedText(e.target.result, mode); };
+reader.readAsText(fi.files[0], "utf-8");
+} else {
+alert("CSV 파일을 선택하거나 엑셀 데이터를 붙여넣어 주세요.");
+}
+}
+function exportToCSV() {
+var rev = getNextRev();
+var headers = ["대분류","중분류","세부항목","1.제작","2.제작검사","3.도장","4.도장검사","5.조립","6.조립검사","7.출하","진행상태","물량","담당/조립팀"];
+var lines = [headers.join(",")];
+for (var i = 0; i < scheduleData.length; i++) {
+var r = scheduleData[i];
+var cols = [r.category, r.sub, r.item, r.s1, r.s2, r.s3, r.s4, r.s5, r.s6, r.s7, r.status, r.qty || "-", r.team || "-"].map(function(v) {
+return '"' + String(v || "").replace(/"/g, '""') + '"';
+});
+lines.push(cols.join(","));
+}
+var dStr = new Date().toISOString().slice(2, 10).replace(/-/g, "");
+var blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+var url = URL.createObjectURL(blob);
+var a = document.createElement("a");
+a.href = url;
+a.download = "통합공정_일정표_" + dStr + "_Rev" + rev + ".csv";
+document.body.appendChild(a);
+a.click();
+document.body.removeChild(a);
+URL.revokeObjectURL(url);
+localStorage.setItem(REV_KEY, String(rev + 1));
+updateRevBtn();
+}
+function renderAll() {
+renderCategoryTree();
+renderTable();
+renderCalendar();
+updateRevBtn();
+}
+updateAuthUI();
+renderAll();
+fetchFromSupabase(false);
+setInterval(function() { fetchFromSupabase(false); }, 10000);
 
-      var oldVal = row[field];
-      var input = document.createElement("input");
-      input.type = type;
-      input.value = oldVal;
-      td.innerHTML = "";
-      td.appendChild(input);
-      input.focus();
-
-      var committed = false;
-      function commit() {
-        if (committed) return;
-        committed = true;
-        var newVal = input.value.trim() || oldVal;
-        row[field] = newVal;
-        if (field === "s7" && newVal !== oldVal) {
-          if (confirm("출하일이 변경되었습니다. 이전 6단계(제작~조립검사) 일정을 1일 간격으로 자동 역산할까요?")) {
-            var calc = calculateBackwardStages(newVal);
-            row.s1 = calc.s1;
-            row.s2 = calc.s2;
-            row.s3 = calc.s3;
-            row.s4 = calc.s4;
-            row.s5 = calc.s5;
-            row.s6 = calc.s6;
-            row.s7 = calc.s7;
-          }
-        }
-        saveData();
-      }
-
-      input.addEventListener("blur", commit);
-      input.addEventListener("keydown", function(e) {
-        if (e.key === "Enter") commit();
-        if (e.key === "Escape") {
-          committed = true;
-          renderTable();
-        }
-      });
-    }
-
-    function renderCalendar() {
-      var grid = document.getElementById("calendar-grid");
-      var label = document.getElementById("calendar-month-label");
-      label.textContent = currentYear + "년 " + (currentMonth + 1) + "월";
-
-      var firstDay = new Date(currentYear, currentMonth, 1).getDay();
-      var lastDate = new Date(currentYear, currentMonth + 1, 0).getDate();
-
-      var filtered = [];
-      for (var i = 0; i < scheduleData.length; i++) {
-        if (selectedCategory === "전체" || scheduleData[i].category === selectedCategory) {
-          filtered.push(scheduleData[i]);
-        }
-      }
-
-      var html = "";
-      for (var e = 0; e < firstDay; e++) {
-        html += '<div class="cal-cell empty"></div>';
-      }
-
-      var mmStr = String(currentMonth + 1).padStart(2, "0");
-      for (var day = 1; day <= lastDate; day++) {
-        var ddStr = String(day).padStart(2, "0");
-        var dateStr = currentYear + "-" + mmStr + "-" + ddStr;
-        var evHtml = "";
-
-        for (var j = 0; j < filtered.length; j++) {
-          var item = filtered[j];
-          if (item.s1 === dateStr) evHtml += '<div class="ev-tag ev-blue">[제작] ' + escapeHtml(item.item) + '</div>';
-          if (item.s3 === dateStr) evHtml += '<div class="ev-tag ev-amber">[도장] ' + escapeHtml(item.item) + '</div>';
-          if (item.s5 === dateStr) evHtml += '<div class="ev-tag ev-purple">[조립] ' + escapeHtml(item.item) + '</div>';
-          if (item.s7 === dateStr) evHtml += '<div class="ev-tag ev-green">[출하] ' + escapeHtml(item.item) + '</div>';
-        }
-
-        html += '<div class="cal-cell">' +
-                '<span class="cal-date-num">' + day + '</span>' +
-                '<div class="cal-events">' + evHtml + '</div>' +
-                '</div>';
-      }
-      grid.innerHTML = html;
-    }
-
-    function changeMonth(delta) {
-      currentMonth += delta;
-      if (currentMonth < 0) {
-        currentMonth = 11;
-        currentYear--;
-      }
-      if (currentMonth > 11) {
-        currentMonth = 0;
-        currentYear++;
-      }
-      renderCalendar();
-    }
-
-    function openAddModal() {
-      if (!checkAdminPermission()) return;
-      var today = new Date();
-      var yyyy = today.getFullYear();
-      var mm = String(today.getMonth() + 1).padStart(2, "0");
-      var dd = String(today.getDate()).padStart(2, "0");
-      document.getElementById("new-ship-date").value = yyyy + "-" + mm + "-" + dd;
-      document.getElementById("add-modal").classList.add("open");
-    }
-
-    function closeAddModal() {
-      document.getElementById("add-modal").classList.remove("open");
-    }
-
-    function openImportModal() {
-      if (!checkAdminPermission()) return;
-      document.getElementById("excel-file-input").value = "";
-      document.getElementById("import-modal").classList.add("open");
-    }
-
-    function closeImportModal() {
-      document.getElementById("import-modal").classList.remove("open");
-    }
-
-    function processExcelImport() {
-      var fileInput = document.getElementById("excel-file-input");
-      if (!fileInput.files || fileInput.files.length === 0) {
-        alert("업로드할 엑셀(.xlsx, .xls, .csv) 파일을 먼저 선택해 주세요.");
-        return;
-      }
-
-      if (typeof XLSX === "undefined") {
-        alert("엑셀 파싱 라이브러리를 불러오지 못했습니다. 인터넷 연결을 확인하거나 CSV 형식으로 시도해 주세요.");
-        return;
-      }
-
-      var modeRadios = document.getElementsByName("import-mode");
-      var importMode = "upsert";
-      for (var r = 0; r < modeRadios.length; r++) {
-        if (modeRadios[r].checked) {
-          importMode = modeRadios[r].value;
-          break;
-        }
-      }
-
-      var file = fileInput.files[0];
-      var reader = new FileReader();
-
-      reader.onload = function(e) {
-        try {
-          var data = new Uint8Array(e.target.result);
-          var workbook = XLSX.read(data, { type: "array" });
-          var firstSheetName = workbook.SheetNames[0];
-          var worksheet = workbook.Sheets[firstSheetName];
-          var jsonRows = XLSX.utils.sheet_to_json(worksheet, { defval: "" });
-
-          if (!jsonRows || jsonRows.length === 0) {
-            alert("엑셀 파일에 유효한 데이터 행이 없습니다.");
-            return;
-          }
-
-          var parsedItems = [];
-          var baseId = Date.now();
-
-          for (var i = 0; i < jsonRows.length; i++) {
-            var row = jsonRows[i];
-            var cat = String(row["대분류"] || row["category"] || "").trim();
-            var sub = String(row["중분류"] || row["중분류 (업체/모듈)"] || row["sub"] || "").trim();
-            var item = String(row["세부항목"] || row["세부항목 (호기)"] || row["item"] || "").trim();
-
-            if (!cat && !sub && !item) continue;
-
-            var s1 = normalizeExcelDate(row["1.제작"] || row["제작"] || row["s1"]);
-            var s2 = normalizeExcelDate(row["2.제작검사"] || row["제작검사"] || row["s2"]);
-            var s3 = normalizeExcelDate(row["3.도장"] || row["도장"] || row["s3"]);
-            var s4 = normalizeExcelDate(row["4.도장검사"] || row["도장검사"] || row["s4"]);
-            var s5 = normalizeExcelDate(row["5.조립"] || row["조립"] || row["s5"]);
-            var s6 = normalizeExcelDate(row["6.조립검사"] || row["조립검사"] || row["s6"]);
-            var s7 = normalizeExcelDate(row["7.출하"] || row["7.출하 (기준일)"] || row["출하"] || row["s7"]);
-            var status = String(row["진행상태"] || row["상태"] || row["status"] || "예정").trim();
-
-            if (s7 && (!s1 || !s2 || !s3 || !s4 || !s5 || !s6)) {
-              var back = calculateBackwardStages(s7);
-              s1 = s1 || back.s1;
-              s2 = s2 || back.s2;
-              s3 = s3 || back.s3;
-              s4 = s4 || back.s4;
-              s5 = s5 || back.s5;
-              s6 = s6 || back.s6;
-            }
-
-            parsedItems.push({
-              id: baseId + i,
-              category: cat || "OSC",
-              sub: sub || "-",
-              item: item || "-",
-              s1: s1,
-              s2: s2,
-              s3: s3,
-              s4: s4,
-              s5: s5,
-              s6: s6,
-              s7: s7,
-              status: status
-            });
-          }
-
-          if (parsedItems.length === 0) {
-            alert("인식된 공정 항목이 없습니다. 엑셀 헤더명(대분류, 중분류, 세부항목, 1.제작 ~ 7.출하, 진행상태)을 확인해 주세요.");
-            return;
-          }
-
-          if (importMode === "replace") {
-            scheduleData = parsedItems;
-            closeImportModal();
-            saveData();
-            alert("엑셀 파일의 총 " + parsedItems.length + "건으로 전체 일정이 교체되었습니다.");
-          } else {
-            var updatedCount = 0;
-            var addedCount = 0;
-
-            for (var p = 0; p < parsedItems.length; p++) {
-              var incoming = parsedItems[p];
-              var matchedIndex = -1;
-
-              for (var cur = 0; cur < scheduleData.length; cur++) {
-                if (
-                  scheduleData[cur].category === incoming.category &&
-                  scheduleData[cur].sub === incoming.sub &&
-                  scheduleData[cur].item === incoming.item
-                ) {
-                  matchedIndex = cur;
-                  break;
-                }
-              }
-
-              if (matchedIndex !== -1) {
-                incoming.id = scheduleData[matchedIndex].id;
-                scheduleData[matchedIndex] = incoming;
-                updatedCount++;
-              } else {
-                scheduleData.push(incoming);
-                addedCount++;
-              }
-            }
-
-            closeImportModal();
-            saveData();
-            alert("엑셀 일정 반영 완료!\n- 기존 항목 업데이트: " + updatedCount + "건\n- 신규 항목 추가: " + addedCount + "건");
-          }
-        } catch (err) {
-          alert("엑셀 파일을 읽는 중 오류가 발생했습니다: " + err.message);
-        }
-      };
-
-      reader.readAsArrayBuffer(file);
-    }
-
-    function addNewRow() {
-      var category = document.getElementById("new-cat").value;
-      var sub = document.getElementById("new-sub").value.trim();
-      var item = document.getElementById("new-item").value.trim();
-      var shipDate = document.getElementById("new-ship-date").value;
-
-      if (!sub || !item || !shipDate) {
-        alert("모든 항목을 입력해 주세요.");
-        return;
-      }
-
-      var stages = calculateBackwardStages(shipDate);
-      scheduleData.push({
-        id: Date.now(),
-        category: category,
-        sub: sub,
-        item: item,
-        s1: stages.s1,
-        s2: stages.s2,
-        s3: stages.s3,
-        s4: stages.s4,
-        s5: stages.s5,
-        s6: stages.s6,
-        s7: stages.s7,
-        status: "예정"
-      });
-
-      document.getElementById("new-sub").value = "";
-      document.getElementById("new-item").value = "";
-      closeAddModal();
-      saveData();
-    }
-
-    function deleteRow(id) {
-      if (!checkAdminPermission()) return;
-      if (confirm("해당 공정 항목을 삭제하시겠습니까?")) {
-        var next = [];
-        for (var i = 0; i < scheduleData.length; i++) {
-          if (scheduleData[i].id !== id) next.push(scheduleData[i]);
-        }
-        scheduleData = next;
-        saveData();
-      }
-    }
-
-    function exportToExcel() {
-      var exportRows = [];
-      for (var i = 0; i < scheduleData.length; i++) {
-        var r = scheduleData[i];
-        exportRows.push({
-          "대분류": r.category,
-          "중분류": r.sub,
-          "세부항목": r.item,
-          "1.제작": r.s1,
-          "2.제작검사": r.s2,
-          "3.도장": r.s3,
-          "4.도장검사": r.s4,
-          "5.조립": r.s5,
-          "6.조립검사": r.s6,
-          "7.출하": r.s7,
-          "진행상태": r.status
-        });
-      }
-
-      if (typeof XLSX !== "undefined") {
-        var ws = XLSX.utils.json_to_sheet(exportRows);
-        var wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, ws, "통합공정일정표");
-        var todayStr = new Date().toISOString().slice(0, 10).replace(/-/g, "").slice(2);
-        XLSX.writeFile(wb, "통합공정_일정표_" + todayStr + ".xlsx");
-      } else {
-        var headers = ["대분류", "중분류", "세부항목", "1.제작", "2.제작검사", "3.도장", "4.도장검사", "5.조립", "6.조립검사", "7.출하", "진행상태"];
-        var lines = [headers.join(",")];
-        for (var j = 0; j < scheduleData.length; j++) {
-          var row = scheduleData[j];
-          var cols = [row.category, row.sub, row.item, row.s1, row.s2, row.s3, row.s4, row.s5, row.s6, row.s7, row.status].map(function(v) {
-            return '"' + String(v).replace(/"/g, '""') + '"';
-          });
-          lines.push(cols.join(","));
-        }
-        var csvContent = "\uFEFF" + lines.join("\r\n");
-        var blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-        var url = URL.createObjectURL(blob);
-        var a = document.createElement("a");
-        a.href = url;
-        a.download = "통합공정_일정표_에이스펙반영.csv";
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-      }
-    }
-
-    function renderAll() {
-      renderCategoryTree();
-      renderTable();
-      renderCalendar();
-    }
-
-    updateAuthUI();
-    renderAll();
-  </script>
-</body>
-</html>
+</SCRIPT>
