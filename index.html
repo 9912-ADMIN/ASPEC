@@ -83,6 +83,295 @@
       .cal-evs { max-height: none; overflow: visible; }
     }
   </style>
+  <script src="https://jsdelivr.net">
+function exportToExcelRevFormat() {
+      if (typeof XLSX === "undefined") {
+        alert("엑셀 생성 라이브러리를 불러오는 중입니다. 잠시 후 다시 시도해 주세요.");
+        return;
+      }
+      var rev = getNextRev();
+      var today = new Date();
+      var dDot = today.getFullYear() + "." + String(today.getMonth() + 1).padStart(2, "0") + "." + String(today.getDate()).padStart(2, "0");
+      var dShort = dDot.replace(/\./g, "").slice(2);
+
+      var wb = XLSX.utils.book_new();
+      var borderAll = {
+        top: { style: "thin", color: { rgb: "CBD5E1" } },
+        bottom: { style: "thin", color: { rgb: "CBD5E1" } },
+        left: { style: "thin", color: { rgb: "CBD5E1" } },
+        right: { style: "thin", color: { rgb: "CBD5E1" } }
+      };
+      var titleStyle = {
+        font: { name: "맑은 고딕", sz: 13, bold: true, color: { rgb: "FFFFFF" } },
+        fill: { fgColor: { rgb: "1E293B" } },
+        alignment: { horizontal: "left", vertical: "center" }
+      };
+      var subBannerStyle = {
+        font: { name: "맑은 고딕", sz: 10, bold: true, color: { rgb: "1E3A8A" } },
+        fill: { fgColor: { rgb: "EFF6FF" } },
+        alignment: { horizontal: "center", vertical: "center" },
+        border: borderAll
+      };
+      var headStyle = {
+        font: { name: "맑은 고딕", sz: 10, bold: true, color: { rgb: "0F172A" } },
+        fill: { fgColor: { rgb: "E2E8F0" } },
+        alignment: { horizontal: "center", vertical: "center", wrapText: true },
+        border: borderAll
+      };
+
+      function shortMD(s) {
+        if (!s || s === "-" || s.length < 10) return "-";
+        return s.slice(5).replace("-", "/");
+      }
+
+      // =========================================================
+      // 시트 1: 1.주단위_카테고리_계층표
+      // =========================================================
+      var cats5 = ["OSC", "PCW", "복합동", "SK울산", "KC배관제작"];
+      var weeks = [
+        { label: "기완료 구간\n(~ 12/13 일 이전)", min: "0000-00-00", max: "2026-12-13" },
+        { label: "12월 3주차\n(12/14 월 ~ 12/20 일)", min: "2026-12-14", max: "2026-12-20" },
+        { label: "12월 4주차\n(12/21 월 ~ 12/27 일)", min: "2026-12-21", max: "2026-12-27" },
+        { label: "12월 5주차\n(12/28 월 ~ 01/03 일)", min: "2026-12-28", max: "2027-01-03" },
+        { label: "1월 2주차\n(01/04 월 ~ 01/10 일)", min: "2027-01-04", max: "2027-01-10" }
+      ];
+
+      var s1Rows = [
+        ["통합공정 일정표 (" + dDot + " Rev" + rev + ") - 제작일자 기준 주단위(월~일) 카테고리 계층 다이어그램", "", "", "", "", ""],
+        ["전체 통합 공정 관리 허브 (2.통합공정_일정표 및 3.월간_주간_캘린더_일정표 실시간 연동)", "", "", "", "", ""],
+        ["제작 주차 구분\n(월요일 ~ 일요일)", "OSC (분절모듈 + 비모듈 통합)", "PCW (모듈 1~36번)", "복합동 (P5 Rack 21개)", "SK울산", "KC배관제작"]
+      ];
+      var s1Merges = [
+        { s: { r: 0, c: 0 }, e: { r: 0, c: 5 } },
+        { s: { r: 1, c: 0 }, e: { r: 1, c: 5 } }
+      ];
+
+      for (var w = 0; w < weeks.length; w++) {
+        var wk = weeks[w];
+        var colBuckets = [[], [], [], [], []];
+
+        for (var cIdx = 0; cIdx < cats5.length; cIdx++) {
+          var catName = cats5[cIdx];
+          var grpMap = {}, grpOrder = [];
+
+          for (var i = 0; i < scheduleData.length; i++) {
+            var r = scheduleData[i];
+            if (r.category !== catName) continue;
+            var d1 = r.s1 || "";
+            var inWeek = (d1 === "-" && w === 2) || (d1 >= wk.min && d1 <= wk.max);
+            if (!inWeek) continue;
+
+            var base = r.item.replace(/\s*#\d+$/, "");
+            if (!grpMap[base]) {
+              grpMap[base] = { base: base, units: [], statuses: [], s1: r.s1, s3: r.s3, s5: r.s5, s7: r.s7 };
+              grpOrder.push(base);
+            }
+            var um = r.item.match(/#(\d+)$/);
+            if (um) grpMap[base].units.push(um[1]);
+            if (grpMap[base].statuses.indexOf(r.status) === -1) grpMap[base].statuses.push(r.status);
+          }
+
+          for (var g = 0; g < grpOrder.length; g++) {
+            var it = grpMap[grpOrder[g]];
+            var titlePart = it.units.length > 1 ? (it.base + "(#1~" + it.units.length + ")") : it.base;
+            var stPart = it.statuses.join(" / ");
+            var dateLine = (it.s1 === "-")
+              ? "구역만 존재 (해당 구간 모듈 부재 없음)"
+              : ("제:" + shortMD(it.s1) + " | 도:" + shortMD(it.s3) + " | 조:" + shortMD(it.s5) + " | 출:" + shortMD(it.s7));
+            colBuckets[cIdx].push(titlePart + " (" + stPart + ")\n" + dateLine);
+          }
+        }
+
+        var maxLen = 1;
+        for (var m = 0; m < 5; m++) if (colBuckets[m].length > maxLen) maxLen = colBuckets[m].length;
+        var startR = s1Rows.length;
+
+        for (var lineIdx = 0; lineIdx < maxLen; lineIdx++) {
+          s1Rows.push([
+            lineIdx === 0 ? wk.label : "",
+            colBuckets[0][lineIdx] || "",
+            colBuckets[1][lineIdx] || "",
+            colBuckets[2][lineIdx] || "",
+            colBuckets[3][lineIdx] || "",
+            colBuckets[4][lineIdx] || ""
+          ]);
+        }
+        if (maxLen > 1) {
+          s1Merges.push({ s: { r: startR, c: 0 }, e: { r: startR + maxLen - 1, c: 0 } });
+        }
+      }
+
+      var ws1 = XLSX.utils.aoa_to_sheet(s1Rows);
+      ws1["!merges"] = s1Merges;
+      ws1["!cols"] = [{ wch: 22 }, { wch: 36 }, { wch: 36 }, { wch: 38 }, { wch: 28 }, { wch: 30 }];
+      for (var r1 = 0; r1 < s1Rows.length; r1++) {
+        for (var c1 = 0; c1 < 6; c1++) {
+          var ref1 = XLSX.utils.encode_cell({ r: r1, c: c1 });
+          if (!ws1[ref1]) ws1[ref1] = { t: "s", v: "" };
+          if (r1 === 0) ws1[ref1].s = titleStyle;
+          else if (r1 === 1) ws1[ref1].s = subBannerStyle;
+          else if (r1 === 2) ws1[ref1].s = headStyle;
+          else ws1[ref1].s = {
+            font: { name: "맑은 고딕", sz: 9.5, bold: c1 === 0 },
+            fill: { fgColor: { rgb: c1 === 0 ? "F8FAFC" : "FFFFFF" } },
+            alignment: { horizontal: c1 === 0 ? "center" : "left", vertical: "center", wrapText: true },
+            border: borderAll
+          };
+        }
+      }
+      ws1["!pageSetup"] = { paperSize: 8, orientation: "landscape", fitToWidth: 1, fitToHeight: 1 };
+      XLSX.utils.book_append_sheet(wb, ws1, "1.주단위_카테고리_계층표");
+
+      // =========================================================
+      // 시트 2: 2.통합공정_일정표 (표준 Import/Export 양식)
+      // =========================================================
+      var s2Rows = [
+        ["통합공정 일정표 (" + dDot + " Rev" + rev + ") - 전 카테고리 마스터 공정표 (웹 애플리케이션 Import/Export 표준 양식)", "", "", "", "", "", "", "", "", "", "", "", "", ""],
+        ["대분류", "중분류", "세부항목", "1.제작", "2.제작검사", "3.도장", "4.도장검사", "5.조립", "6.조립검사", "7.출하", "진행상태", "물량", "담당/조립팀", "비고(REMARK)"]
+      ];
+      for (var i2 = 0; i2 < scheduleData.length; i2++) {
+        var row2 = scheduleData[i2];
+        s2Rows.push([
+          row2.category, row2.sub, row2.item,
+          row2.s1, row2.s2, row2.s3, row2.s4, row2.s5, row2.s6, row2.s7,
+          row2.status, row2.qty || "-", row2.team || "-", row2.status
+        ]);
+      }
+      var ws2 = XLSX.utils.aoa_to_sheet(s2Rows);
+      ws2["!merges"] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 13 } }];
+      ws2["!cols"] = [
+        { wch: 12 }, { wch: 24 }, { wch: 22 },
+        { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 12 },
+        { wch: 22 }, { wch: 10 }, { wch: 18 }, { wch: 28 }
+      ];
+      for (var r2 = 0; r2 < s2Rows.length; r2++) {
+        for (var c2 = 0; c2 < 14; c2++) {
+          var ref2 = XLSX.utils.encode_cell({ r: r2, c: c2 });
+          if (!ws2[ref2]) ws2[ref2] = { t: "s", v: "" };
+          if (r2 === 0) ws2[ref2].s = titleStyle;
+          else if (r2 === 1) ws2[ref2].s = headStyle;
+          else {
+            var stVal = String(s2Rows[r2][10] || "");
+            var fillHex = "FFFFFF";
+            if (c2 === 10) {
+              if (stVal.indexOf("출하완료") !== -1 || stVal.indexOf("반입완료") !== -1 || stVal.indexOf("입고완료") !== -1) fillHex = "DCFCE7";
+              else if (stVal.indexOf("진행") !== -1 || stVal.indexOf("완료") !== -1 || stVal.indexOf("중") !== -1) fillHex = "DBEAFE";
+            }
+            ws2[ref2].s = {
+              font: { name: "맑은 고딕", sz: 9.5, bold: (c2 === 0 || c2 === 9) },
+              fill: { fgColor: { rgb: fillHex } },
+              alignment: { horizontal: (c2 === 1 || c2 === 2 || c2 === 13) ? "left" : "center", vertical: "center" },
+              border: borderAll
+            };
+          }
+        }
+      }
+      ws2["!pageSetup"] = { paperSize: 8, orientation: "landscape", fitToWidth: 1, fitToHeight: 0 };
+      XLSX.utils.book_append_sheet(wb, ws2, "2.통합공정_일정표");
+
+      // =========================================================
+      // 시트 3: 3.월간_주간_캘린더_일정표
+      // =========================================================
+      function getDaySummary(dateStr) {
+        var raw = [];
+        for (var i = 0; i < scheduleData.length; i++) {
+          var it = scheduleData[i];
+          if (it.s1 === dateStr) raw.push({ cat: it.category, st: "제작", name: it.item });
+          if (it.s3 === dateStr) raw.push({ cat: it.category, st: "도장", name: it.item });
+          if (it.s5 === dateStr) raw.push({ cat: it.category, st: "조립", name: it.item });
+          if (it.s7 === dateStr) raw.push({ cat: it.category, st: "출하", name: it.item });
+        }
+        var grp = {}, ord = [];
+        for (var g = 0; g < raw.length; g++) {
+          var base = raw[g].name.replace(/\s*#\d+$/, "");
+          var k = raw[g].cat + "|" + raw[g].st + "|" + base;
+          if (!grp[k]) { grp[k] = { cat: raw[g].cat, st: raw[g].st, base: base, cnt: 0, full: raw[g].name }; ord.push(k); }
+          grp[k].cnt++;
+        }
+        var out = [];
+        for (var o = 0; o < ord.length; o++) {
+          var ob = grp[ord[o]];
+          var nm = ob.cnt > 1 ? (ob.base + "(#1~" + ob.cnt + ")") : ob.full;
+          out.push("[" + ob.cat + "/" + ob.st + "] " + nm);
+        }
+        return out.length ? out.join("\n") : "일정 없음";
+      }
+
+      var s3Rows = ["통합공정 월간 · 주간 캘린더 일정표 (" + dDot + " Rev" + rev + ")", "", "", "", "", "", "", ""],
+["[PART 1] 핵심 주간 집중 스케줄 (2026.12.28 월 ~ 2027.01.10 일 · 주요 공정 일자별 상세 내역)", "", "", "", "", "", "", ""],
+["주차 구분", "월 (MON)", "화 (TUE)", "수 (WED)", "목 (THU)", "금 (FRI)", "토 (SAT)", "일 (SUN)"]
+];
+var s3Merges = [
+{ s: { r: 0, c: 0 }, e: { r: 0, c: 7 } },
+{ s: { r: 1, c: 0 }, e: { r: 1, c: 7 } }
+];
+var focusWeeks = [
+{ name: "12월 5주차\n(12/28 ~ 01/03)", dates: ["2026-12-28","2026-12-29","2026-12-30","2026-12-31","2027-01-01","2027-01-02","2027-01-03"] },
+{ name: "1월 1주차\n(01/04 ~ 01/10)", dates: ["2027-01-04","2027-01-05","2027-01-06","2027-01-07","2027-01-08","2027-01-09","2027-01-10"] }
+];
+for (var fw = 0; fw < focusWeeks.length; fw++) {
+var fObj = focusWeeks[fw];
+var dRow = [fObj.name].concat(fObj.dates);
+var cRow = [""].concat(fObj.dates.map(getDaySummary));
+var rStart = s3Rows.length;
+s3Rows.push(dRow);
+s3Rows.push(cRow);
+s3Merges.push({ s: { r: rStart, c: 0 }, e: { r: rStart + 1, c: 0 } });
+}
+s3Rows.push(["", "", "", "", "", "", "", ""]);
+var part2Row = s3Rows.length;
+s3Rows.push(["[PART 2] 월간 전체 공정 캘린더 (2026.12.13 일 ~ 2027.01.16 토 · 일자별 전체 공정 흐름)", "", "", "", "", "", "", ""]);
+s3Merges.push({ s: { r: part2Row, c: 0 }, e: { r: part2Row, c: 7 } });
+s3Rows.push(["주차", "일 (SUN)", "월 (MON)", "화 (TUE)", "수 (WED)", "목 (THU)", "금 (FRI)", "토 (SAT)"]);
+var monthWeeks = [
+{ name: "12월 3주", dates: ["2026-12-13","2026-12-14","2026-12-15","2026-12-16","2026-12-17","2026-12-18","2026-12-19"] },
+{ name: "12월 4주", dates: ["2026-12-20","2026-12-21","2026-12-22","2026-12-23","2026-12-24","2026-12-25","2026-12-26"] },
+{ name: "12월 5주", dates: ["2026-12-27","2026-12-28","2026-12-29","2026-12-30","2026-12-31","2027-01-01","2027-01-02"] },
+{ name: "1월 1주", dates: ["2027-01-03","2027-01-04","2027-01-05","2027-01-06","2027-01-07","2027-01-08","2027-01-09"] },
+{ name: "1월 2주", dates: ["2027-01-10","2027-01-11","2027-01-12","2027-01-13","2027-01-14","2027-01-15","2027-01-16"] }
+];
+for (var mw = 0; mw < monthWeeks.length; mw++) {
+var mObj = monthWeeks[mw];
+var mStart = s3Rows.length;
+s3Rows.push([mObj.name].concat(mObj.dates));
+s3Rows.push([""].concat(mObj.dates.map(function(dt) {
+var txt = getDaySummary(dt);
+return txt === "일정 없음" ? "" : txt;
+})));
+s3Merges.push({ s: { r: mStart, c: 0 }, e: { r: mStart + 1, c: 0 } });
+}
+var ws3 = XLSX.utils.aoa_to_sheet(s3Rows);
+ws3["!merges"] = s3Merges;
+ws3["!cols"] = [{ wch: 16 }, { wch: 24 }, { wch: 24 }, { wch: 24 }, { wch: 24 }, { wch: 24 }, { wch: 24 }, { wch: 24 }];
+for (var r3 = 0; r3 < s3Rows.length; r3++) {
+for (var c3 = 0; c3 < 8; c3++) {
+var ref3 = XLSX.utils.encode_cell({ r: r3, c: c3 });
+if (!ws3[ref3]) ws3[ref3] = { t: "s", v: "" };
+if (r3 === 0) ws3[ref3].s = titleStyle;
+else if (r3 === 1 || r3 === part2Row) ws3[ref3].s = subBannerStyle;
+else if (r3 === 2 || r3 === part2Row + 1) ws3[ref3].s = headStyle;
+else if (r3 === part2Row - 1) ws3[ref3].s = {};
+else {
+var isDateRow = String(s3Rows[r3][1] || "").indexOf("202") === 0;
+ws3[ref3].s = {
+font: { name: "맑은 고딕", sz: isDateRow ? 9.5 : 8.5, bold: (c3 === 0 || isDateRow) },
+fill: { fgColor: { rgb: (c3 === 0 || isDateRow) ? "F1F5F9" : "FFFFFF" } },
+alignment: { horizontal: (c3 === 0 || isDateRow) ? "center" : "left", vertical: "top", wrapText: true },
+border: borderAll
+};
+}
+}
+}
+ws3["!pageSetup"] = { paperSize: 8, orientation: "landscape", fitToWidth: 1, fitToHeight: 1 };
+XLSX.utils.book_append_sheet(wb, ws3, "3.월간_주간_캘린더_일정표");
+XLSX.writeFile(wb, "통합공정_일정표_" + dShort + "_Rev" + rev + ".xlsx");
+localStorage.setItem(REV_KEY, String(rev + 1));
+updateRevBtn();
+}
+
+    
+  </script>
+
 </head>
 <body>
   <div class="container">
