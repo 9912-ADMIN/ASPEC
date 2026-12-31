@@ -197,7 +197,7 @@
       </div>
     </div>
   </div>
-   <script>
+    <script>
     var ADMIN_PASSWORD = "9912";
     var SB_PROJECT_ID = "yukcessradyuljnsvqys";
     var SB_BASE_URL = "https://" + SB_PROJECT_ID + ".supabase.co/rest/v1/process_schedules";
@@ -380,6 +380,7 @@
       if (s.indexOf("진행") !== -1 || s.indexOf("완료") !== -1 || s.indexOf("중") !== -1) return "st-ing";
       return "st-plan";
     }
+
     function renderTable() {
       var kw = (document.getElementById("search-input").value || "").toLowerCase().trim();
       var html = "", cnt = 0;
@@ -511,7 +512,6 @@
       if (currentMonth > 11) { currentMonth = 0; currentYear++; }
       renderCalendar();
     }
-
     function openAddModal() {
       if (!checkAdminPermission()) return;
       var t = new Date();
@@ -570,123 +570,131 @@
           else if (ch === "\n" || ch === "\r") {
             if (ch === "\r" && text.charAt(i + 1) === "\n") i++;
             cur.push(val); rows.push(cur); cur = new Array(); val = "";
-      } else { val += ch; }
+          } else { val += ch; }
+        }
+      }
+      if (val !== "" || cur.length > 0) { cur.push(val); rows.push(cur); }
+      return rows;
     }
-}
-if (val !== "" || cur.length > 0) { cur.push(val); rows.push(cur); }
-return rows;
-}
-function applyImportedText(rawText, mode) {
-var aoa = parseDelimitedText(rawText.replace(/^\uFEFF/, ""));
-var hdrIdx = -1;
-for (var h = 0; h < Math.min(aoa.length, 10); h++) {
-var line = aoa.at(h).join("|");
-if (line.indexOf("대분류") !== -1 && line.indexOf("세부항목") !== -1) { hdrIdx = h; break; }
-}
-if (hdrIdx === -1) { alert("헤더(대분류, 중분류, 세부항목)를 찾을 수 없습니다."); return; }
-var hdr = aoa.at(hdrIdx).map(function(v) { return String(v).trim(); });
-var parsed = new Array(), ts = Date.now();
-for (var i = hdrIdx + 1; i < aoa.length; i++) {
-var arr = aoa.at(i), obj = {};
-for (var c = 0; c < hdr.length; c++) obj[hdr.at(c)] = arr.at(c) || "";
-var cat = String(obj["대분류"] || "").trim();
-var sub = String(obj["중분류"] || "").trim();
-var item = String(obj["세부항목"] || "").trim();
-if (!cat || !item) continue;
-var s7 = normDate(obj["7.출하"] || obj["출하"]);
-var s1 = normDate(obj["1.제작"] || obj["제작"]);
-var s2 = normDate(obj["2.제작검사"] || obj["제작검사"]);
-var s3 = normDate(obj["3.도장"] || obj["도장"]);
-var s4 = normDate(obj["4.도장검사"] || obj["도장검사"]);
-var s5 = normDate(obj["5.조립"] || obj["조립"]);
-var s6 = normDate(obj["6.조립검사"] || obj["조립검사"]);
-if (s7 && s7 !== "-" && (!s1 || !s2 || !s3 || !s4 || !s5 || !s6)) {
-var bk = calcBack(s7);
-s1 = s1 || bk.s1; s2 = s2 || bk.s2; s3 = s3 || bk.s3; s4 = s4 || bk.s4; s5 = s5 || bk.s5; s6 = s6 || bk.s6;
-}
-parsed.push({
-id: "S" + String(ts + i), category: cat, sub: sub || "-", item: item,
-s1: s1, s2: s2, s3: s3, s4: s4, s5: s5, s6: s6, s7: s7,
-status: String(obj["진행상태"] || "예정").trim(),
-qty: String(obj["물량"] || "-").trim(),
-team: String(obj["담당/조립팀"] || "-").trim()
-});
-}
-if (!parsed.length) { alert("가져올 유효 데이터가 없습니다."); return; }
-if (mode === "replace") {
-scheduleData = parsed;
-closeImportModal();
-saveLocalCache();
-renderAll();
-clearAllSupabase().then(function() { return upsertToSupabase(scheduleData); });
-alert("총 " + parsed.length + "건으로 전체 교체 및 DB 동기화를 시작합니다.");
-} else {
-var upd = 0, add = 0, toSync = new Array();
-for (var p = 0; p < parsed.length; p++) {
-var inc = parsed.at(p), idx = -1;
-for (var k = 0; k < scheduleData.length; k++) {
-if (scheduleData.at(k).category === inc.category && scheduleData.at(k).sub === inc.sub && scheduleData.at(k).item === inc.item) { idx = k; break; }
-}
-if (idx !== -1) { inc.id = scheduleData.at(idx).id; scheduleData[idx] = inc; upd++; toSync.push(inc); }
-else { scheduleData.push(inc); add++; toSync.push(inc); }
-}
-closeImportModal();
-saveLocalCache();
-renderAll();
-upsertToSupabase(toSync);
-alert("동기화 완료! (업데이트: " + upd + "건, 신규 추가: " + add + "건)");
-}
-}
-function processDataImport() {
-var mode = "upsert";
-var radios = document.getElementsByName("import-mode");
-for (var r = 0; r < radios.length; r++) if (radios.item(r).checked) mode = radios.item(r).value;
-var pasted = document.getElementById("paste-area").value.trim();
-var fi = document.getElementById("csv-file-input");
-if (pasted) {
-applyImportedText(pasted, mode);
-} else if (fi.files && fi.files.length > 0) {
-var reader = new FileReader();
-reader.onload = function(e) { applyImportedText(e.target.result, mode); };
-reader.readAsText(fi.files.item(0), "utf-8");
-} else {
-alert("CSV 파일을 선택하거나 엑셀 데이터를 붙여넣어 주세요.");
-}
-}
-function exportToCSV() {
-var rev = getNextRev();
-var headers = ["대분류","중분류","세부항목","1.제작","2.제작검사","3.도장","4.도장검사","5.조립","6.조립검사","7.출하","진행상태","물량","담당/조립팀"];
-var lines = [headers.join(",")];
-for (var i = 0; i < scheduleData.length; i++) {
-var r = scheduleData.at(i);
-var cols = [r.category, r.sub, r.item, r.s1, r.s2, r.s3, r.s4, r.s5, r.s6, r.s7, r.status, r.qty || "-", r.team || "-"].map(function(v) {
-return '"' + String(v || "").replace(/"/g, '""') + '"';
-});
-lines.push(cols.join(","));
-}
-var dStr = new Date().toISOString().slice(2, 10).replace(/-/g, "");
-var blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
-var url = URL.createObjectURL(blob);
-var a = document.createElement("a");
-a.href = url;
-a.download = "통합공정_일정표_" + dStr + "_Rev" + rev + ".csv";
-document.body.appendChild(a);
-a.click();
-document.body.removeChild(a);
-URL.revokeObjectURL(url);
-localStorage.setItem(REV_KEY, String(rev + 1));
-updateRevBtn();
-}
-function renderAll() {
-renderCategoryTree();
-renderTable();
-renderCalendar();
-updateRevBtn();
-}
-updateAuthUI();
-renderAll();
-fetchFromSupabase(false);
-setInterval(function() { fetchFromSupabase(false); }, 10000);
 
+    function applyImportedText(rawText, mode) {
+      var aoa = parseDelimitedText(rawText.replace(/^\uFEFF/, ""));
+      var hdrIdx = -1;
+      for (var h = 0; h < Math.min(aoa.length, 10); h++) {
+        var line = aoa.at(h).join("|");
+        if (line.indexOf("대분류") !== -1 && line.indexOf("세부항목") !== -1) { hdrIdx = h; break; }
+      }
+      if (hdrIdx === -1) { alert("헤더(대분류, 중분류, 세부항목)를 찾을 수 없습니다."); return; }
 
-</SCRIPT>
+      var hdr = aoa.at(hdrIdx).map(function(v) { return String(v).trim(); });
+      var parsed = new Array(), ts = Date.now();
+      for (var i = hdrIdx + 1; i < aoa.length; i++) {
+        var arr = aoa.at(i), obj = {};
+        for (var c = 0; c < hdr.length; c++) obj[hdr.at(c)] = arr.at(c) || "";
+        var cat = String(obj["대분류"] || "").trim();
+        var sub = String(obj["중분류"] || "").trim();
+        var item = String(obj["세부항목"] || "").trim();
+        if (!cat || !item) continue;
+        var s7 = normDate(obj["7.출하"] || obj["출하"]);
+        var s1 = normDate(obj["1.제작"] || obj["제작"]);
+        var s2 = normDate(obj["2.제작검사"] || obj["제작검사"]);
+        var s3 = normDate(obj["3.도장"] || obj["도장"]);
+        var s4 = normDate(obj["4.도장검사"] || obj["도장검사"]);
+        var s5 = normDate(obj["5.조립"] || obj["조립"]);
+        var s6 = normDate(obj["6.조립검사"] || obj["조립검사"]);
+        if (s7 && s7 !== "-" && (!s1 || !s2 || !s3 || !s4 || !s5 || !s6)) {
+          var bk = calcBack(s7);
+          s1 = s1 || bk.s1; s2 = s2 || bk.s2; s3 = s3 || bk.s3; s4 = s4 || bk.s4; s5 = s5 || bk.s5; s6 = s6 || bk.s6;
+        }
+        parsed.push({
+          id: "S" + String(ts + i), category: cat, sub: sub || "-", item: item,
+          s1: s1, s2: s2, s3: s3, s4: s4, s5: s5, s6: s6, s7: s7,
+          status: String(obj["진행상태"] || "예정").trim(),
+          qty: String(obj["물량"] || "-").trim(),
+          team: String(obj["담당/조립팀"] || "-").trim()
+        });
+      }
+      if (!parsed.length) { alert("가져올 유효 데이터가 없습니다."); return; }
+
+      if (mode === "replace") {
+        scheduleData = parsed;
+        closeImportModal();
+        saveLocalCache();
+        renderAll();
+        clearAllSupabase().then(function() { return upsertToSupabase(scheduleData); });
+        alert("총 " + parsed.length + "건으로 전체 교체 및 DB 동기화를 시작합니다.");
+      } else {
+        var upd = 0, add = 0, toSync = new Array();
+        for (var p = 0; p < parsed.length; p++) {
+          var inc = parsed.at(p), idx = -1;
+          for (var k = 0; k < scheduleData.length; k++) {
+            if (scheduleData.at(k).category === inc.category && scheduleData.at(k).sub === inc.sub && scheduleData.at(k).item === inc.item) { idx = k; break; }
+          }
+          if (idx !== -1) { inc.id = scheduleData.at(idx).id; scheduleData[idx] = inc; upd++; toSync.push(inc); }
+          else { scheduleData.push(inc); add++; toSync.push(inc); }
+        }
+        closeImportModal();
+        saveLocalCache();
+        renderAll();
+        upsertToSupabase(toSync);
+        alert("동기화 완료! (업데이트: " + upd + "건, 신규 추가: " + add + "건)");
+      }
+    }
+
+    function processDataImport() {
+      var mode = "upsert";
+      var radios = document.getElementsByName("import-mode");
+      for (var r = 0; r < radios.length; r++) if (radios.item(r).checked) mode = radios.item(r).value;
+
+      var pasted = document.getElementById("paste-area").value.trim();
+      var fi = document.getElementById("csv-file-input");
+      if (pasted) {
+        applyImportedText(pasted, mode);
+      } else if (fi.files && fi.files.length > 0) {
+        var reader = new FileReader();
+        reader.onload = function(e) { applyImportedText(e.target.result, mode); };
+        reader.readAsText(fi.files.item(0), "utf-8");
+      } else {
+        alert("CSV 파일을 선택하거나 엑셀 데이터를 붙여넣어 주세요.");
+      }
+    }
+
+    function exportToCSV() {
+      var rev = getNextRev();
+      var headers = ["대분류","중분류","세부항목","1.제작","2.제작검사","3.도장","4.도장검사","5.조립","6.조립검사","7.출하","진행상태","물량","담당/조립팀"];
+      var lines = [headers.join(",")];
+      for (var i = 0; i < scheduleData.length; i++) {
+        var r = scheduleData.at(i);
+        var cols = [r.category, r.sub, r.item, r.s1, r.s2, r.s3, r.s4, r.s5, r.s6, r.s7, r.status, r.qty || "-", r.team || "-"].map(function(v) {
+          return '"' + String(v || "").replace(/"/g, '""') + '"';
+        });
+        lines.push(cols.join(","));
+      }
+      var dStr = new Date().toISOString().slice(2, 10).replace(/-/g, "");
+      var blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = "통합공정_일정표_" + dStr + "_Rev" + rev + ".csv";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      localStorage.setItem(REV_KEY, String(rev + 1));
+      updateRevBtn();
+    }
+
+    function renderAll() {
+      renderCategoryTree();
+      renderTable();
+      renderCalendar();
+      updateRevBtn();
+    }
+
+    updateAuthUI();
+    renderAll();
+    fetchFromSupabase(false);
+    setInterval(function() { fetchFromSupabase(false); }, 10000);
+  </script>
+</body>
+</html>
